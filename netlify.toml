@@ -1,0 +1,32 @@
+# Netlify configuration — Saudvex React storefront.
+#
+# The frontend is a static Vite build (published from `dist/`). Because the app
+# talks to the backend over same-origin `/api` requests, the rule below proxies
+# `/api/*` to your deployed Node backend so you avoid CORS and keep the site on
+# a single domain.
+#
+# >>> Replace the placeholder URL with your backend's public URL. <<<
+# If you are only hosting the static frontend (no backend yet), delete the
+# `/api/*` redirect — the storefront still renders using its built-in fallback
+# data, but account, checkout and support features will be unavailable.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# 1) Proxy API calls to the backend (must come before the SPA fallback).
+[[redirects]]
+  from = "/api/*"
+  to = "https://YOUR-BACKEND-URL/api/:splat"
+  status = 200
+  force = true
+
+# 2) SPA fallback — every other route serves the app shell so client-side
+#    routing (e.g. /shop, /contact, /admin) works on refresh and deep links.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
