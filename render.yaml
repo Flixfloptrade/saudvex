@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: saudvex
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: DATA_DIR
+        value: /var/data/saudvex
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: SELL_WORKFLOW_ENABLED
+        value: "false"
+      - key: IDENTITY_PROVIDER_ENABLED
+        value: "false"
+      - key: CRYPTO_PAYMENTS_ENABLED
+        value: "false"

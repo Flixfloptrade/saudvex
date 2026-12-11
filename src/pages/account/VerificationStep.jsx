@@ -1,0 +1,287 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useI18n } from '../../context/LanguageContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Close,
+  Globe,
+  Image as ImageIcon,
+  Info,
+  Lock,
+  Upload,
+  User,
+} from '../../components/ui/Icon.jsx';
+import { useMyVerification, saveSubmission, KYC_STATUS } from '../../lib/kyc.js';
+
+// Upload step for KYC verification. Supports the identity (front + back),
+// proof-of-address and liveness steps. Submission moves to "pending review"
+// and is queued for staff approval in the admin console.
+const CONFIG = {
+  identity: {
+    icon: User,
+    title: { en: 'Identity', ar: 'الهوية' },
+    desc: {
+      en: 'Upload a valid government photo ID (passport or national ID).',
+      ar: 'ارفع وثيقة هوية حكومية سارية (جواز سفر أو هوية وطنية).',
+    },
+    slots: [
+      { key: 'front', label: { en: 'Front of ID', ar: 'الوجه الأمامي للهوية' } },
+      { key: 'back', label: { en: 'Back of ID', ar: 'الوجه الخلفي للهوية' } },
+    ],
+  },
+  address: {
+    icon: Globe,
+    title: { en: 'Proof of address', ar: 'إثبات العنوان' },
+    desc: {
+      en: 'Upload a recent utility bill or bank statement showing your name and address.',
+      ar: 'ارفع فاتورة خدمات أو كشف بنكي حديث يوضّح اسمك وعنوانك.',
+    },
+    slots: [{ key: 'document', label: { en: 'Address document', ar: 'وثيقة العنوان' } }],
+  },
+  liveness: {
+    icon: Lock,
+    optional: true,
+    title: { en: 'Liveness check', ar: 'التحقق الحيوي' },
+    desc: {
+      en: 'Capture a quick selfie to confirm you are the real person.',
+      ar: 'التقط صورة شخصية سريعة للتأكد من أنك الشخص الحقيقي.',
+    },
+    slots: [{ key: 'selfie', label: { en: 'Selfie', ar: 'صورة شخصية' } }],
+  },
+};
+
+const MAX_BYTES = 5 * 1024 * 1024;
+
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function VerificationStep() {
+  const { step } = useParams();
+  const { lang } = useI18n();
+  const { user } = useAuth();
+  const { push } = useToast();
+  const navigate = useNavigate();
+  // No polling here — load the current submission once.
+  const { submissions, loading } = useMyVerification(0);
+
+  const ar = lang === 'ar-SA';
+  const cfg = CONFIG[step] || CONFIG.identity;
+  const Ico = cfg.icon;
+
+  const existing = submissions[step] || null;
+  const [files, setFiles] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(true);
+  const [error, setError] = useState('');
+  const initialized = useRef(false);
+
+  // Decide edit vs. summary view once the server snapshot has loaded.
+  useEffect(() => {
+    if (initialized.current || loading) return;
+    initialized.current = true;
+    setEditing(!existing);
+  }, [loading, existing]);
+
+  const statusMeta = existing ? KYC_STATUS[existing.status] : null;
+  const allFilled = useMemo(() => cfg.slots.every((s) => files[s.key]?.url), [cfg, files]);
+
+  async function onPick(slotKey, file) {
+    setError('');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError(ar ? 'يُسمح بملفات الصور فقط.' : 'Only image files are allowed.');
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setError(ar ? 'حجم الملف يتجاوز 5 ميجابايت.' : 'File exceeds 5 MB.');
+      return;
+    }
+    const url = await readFile(file);
+    setFiles((f) => ({ ...f, [slotKey]: { url, name: file.name } }));
+  }
+
+  function remove(slotKey) {
+    setFiles((f) => {
+      const next = { ...f };
+      delete next[slotKey];
+      return next;
+    });
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!allFilled) {
+      setError(ar ? 'يرجى رفع جميع الصور المطلوبة.' : 'Please upload all required images.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const payload = {};
+    cfg.slots.forEach((s) => {
+      payload[s.key] = files[s.key].url;
+    });
+    try {
+      await saveSubmission(step, { files: payload, name: user?.email || user?.fullName || '' });
+      push({
+        tone: 'ok',
+        title: ar ? 'تم الإرسال للمراجعة' : 'Submitted for review',
+        body: ar ? 'سيقوم الفريق بمراجعة وثائقك قريبًا.' : 'Staff will review your documents shortly.',
+      });
+      navigate('/account/verification');
+    } catch (err) {
+      setError(err?.message || (ar ? 'تعذّر إرسال الوثائق.' : 'Could not submit your documents.'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <nav className="kyc-back">
+        <Link to="/account/verification" className="sv-btn sv-btn--ghost sv-btn--sm">
+          <ChevronRight size={16} data-flip="rtl" />
+          <span>{ar ? 'التحقق' : 'Verification'}</span>
+        </Link>
+      </nav>
+
+      <header className="account-content__head">
+        <div>
+          <h1>
+            <span className="kyc-head__icon"><Ico size={18} /></span>
+            {ar ? cfg.title.ar : cfg.title.en}
+          </h1>
+          <p className="sv-muted">{ar ? cfg.desc.ar : cfg.desc.en}</p>
+        </div>
+        {existing && statusMeta ? (
+          <span className={`sv-badge ${statusMeta.tone}`}>
+            {existing.status === 'approved' ? <Check size={13} /> : <Info size={13} />}
+            {ar ? statusMeta.labelAr : statusMeta.label}
+          </span>
+        ) : (
+          <span className="sv-badge sv-badge--mute">
+            {cfg.optional ? (ar ? 'اختياري' : 'Optional') : (ar ? 'مطلوب' : 'Required')}
+          </span>
+        )}
+      </header>
+
+      {existing && !editing && (
+        <div className="sv-card">
+          <div className="sv-notice" style={{ marginBottom: 16 }}>
+            <Info size={18} />
+            <span>
+              {existing.status === 'pending'
+                ? (ar ? 'وثائقك قيد المراجعة من قبل الفريق.' : 'Your documents are awaiting staff review.')
+                : existing.status === 'approved'
+                  ? (ar ? 'تم اعتماد وثائقك.' : 'Your documents were approved.')
+                  : (ar ? 'تم رفض وثائقك. يمكنك إعادة الرفع.' : 'Your documents were rejected. You can re-upload.')}
+            </span>
+          </div>
+
+          <div className="kyc-thumbs">
+            {Object.entries(existing.files || {}).map(([key, url]) => {
+              const slot = cfg.slots.find((s) => s.key === key);
+              return (
+                <figure key={key} className="kyc-thumb">
+                  <a href={url} target="_blank" rel="noreferrer">
+                    <img src={url} alt={slot ? (ar ? slot.label.ar : slot.label.en) : key} />
+                  </a>
+                  <figcaption>{slot ? (ar ? slot.label.ar : slot.label.en) : key}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+
+          <div className="sv-row" style={{ marginTop: 16, justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="sv-btn sv-btn--outline" onClick={() => setEditing(true)}>
+              <Upload size={16} /> {ar ? 'إعادة الرفع' : 'Upload again'}
+            </button>
+            <Link to="/account/verification" className="sv-btn sv-btn--primary">
+              {ar ? 'تم' : 'Done'} <ArrowRight size={16} data-flip="rtl" />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {(editing || !existing) && (
+        <form className="sv-card" onSubmit={submit}>
+          <div className="settings-card__head">
+            <div>
+              <h3>{ar ? 'رفع الوثائق' : 'Upload documents'}</h3>
+              <p className="sv-muted">
+                {ar
+                  ? 'التنسيقات المقبولة: PNG أو JPG — بحد أقصى 5 ميجابايت لكل صورة.'
+                  : 'Accepted formats: PNG or JPG — up to 5 MB each.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="kyc-grid">
+            {cfg.slots.map((slot) => (
+              <div key={slot.key} className="kyc-slot">
+                <span className="kyc-slot__label">{ar ? slot.label.ar : slot.label.en}</span>
+                {files[slot.key] ? (
+                  <div className="kyc-slot__preview">
+                    <img src={files[slot.key].url} alt={ar ? slot.label.ar : slot.label.en} />
+                    <button
+                      type="button"
+                      className="kyc-slot__remove"
+                      onClick={() => remove(slot.key)}
+                      aria-label={ar ? 'إزالة' : 'Remove'}
+                    >
+                      <Close size={15} />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="kyc-slot__drop">
+                    <ImageIcon size={24} />
+                    <b>{ar ? 'اضغط للرفع' : 'Click to upload'}</b>
+                    <span className="sv-muted">{ar ? 'PNG أو JPG' : 'PNG or JPG'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        onPick(slot.key, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {error && <p className="kyc-error">{error}</p>}
+
+          {existing && editing && (
+            <p className="sv-muted" style={{ marginTop: 12, fontSize: '0.84rem' }}>
+              {ar
+                ? 'سيؤدي الإرسال إلى استبدال الوثائق الحالية.'
+                : 'Submitting will replace the current documents.'}
+            </p>
+          )}
+
+          <div className="sv-row" style={{ marginTop: 16, justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+            {existing && (
+              <button type="button" className="sv-btn sv-btn--ghost" onClick={() => { setFiles({}); setEditing(false); }}>
+                {ar ? 'إلغاء' : 'Cancel'}
+              </button>
+            )}
+            <button type="submit" className="sv-btn sv-btn--primary" disabled={!allFilled || busy}>
+              <Upload size={16} /> {busy ? (ar ? 'جارٍ الإرسال…' : 'Submitting…') : (ar ? 'إرسال للمراجعة' : 'Submit for review')}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}

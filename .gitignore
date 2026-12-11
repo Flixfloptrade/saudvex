@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local environment & secrets (never commit these)
+.env
+.env.local
+.env.*.local
+
+# Encrypted local data store
+.data/
+
+# Editor / tooling artifacts
+.vscode/
+.idea/
+.trae-html-share-packages/
+
+# Vite cache
+.vite/
+
+# Logs & OS cruft
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

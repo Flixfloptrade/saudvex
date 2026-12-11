@@ -1,0 +1,95 @@
+/* =========================================================================
+   Saudvex — brand-optimization.css
+   Layer 9: brand marks, gold accents, ornaments and identity details.
+   ========================================================================= */
+
+.sv-brand__mark {
+  background-image: linear-gradient(140deg, var(--gold-300), var(--gold-500) 55%, var(--gi-gold-strong));
+  position: relative;
+}
+.sv-brand__mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 55%);
+  pointer-events: none;
+}
+
+/* Bullion-icon ornament divider. */
+.sv-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--gi-gold);
+  margin-block: 8px 0;
+}
+.sv-ornament::before,
+.sv-ornament::after {
+  content: '';
+  height: 1px;
+  width: min(120px, 22vw);
+  background: linear-gradient(90deg, transparent, var(--gi-gold));
+}
+.sv-ornament::after { background: linear-gradient(90deg, var(--gi-gold), transparent); }
+
+/* Trust strip */
+.sv-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 18px var(--gutter);
+  border-block: 1px solid var(--gi-border);
+  background: var(--gi-panel-2);
+  color: var(--gi-text-mute);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+.sv-trust__item { display: inline-flex; align-items: center; gap: 8px; }
+.sv-trust__item svg { color: var(--gi-gold); }
+
+/* Metal chooser tiles */
+.sv-metal-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--gi-radius);
+  border: 1px solid var(--gi-border);
+  background: var(--gi-panel);
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.sv-metal-tile:hover { transform: translateY(-3px); border-color: var(--gi-gold); box-shadow: var(--gi-shadow-lg); }
+.sv-metal-tile__sym {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.sv-metal-tile--gold .sv-metal-tile__sym { color: var(--gi-gold-strong); }
+:root[data-gi-theme='dark'] .sv-metal-tile--gold .sv-metal-tile__sym { color: var(--gi-gold); }
+.sv-metal-tile--silver .sv-metal-tile__sym { color: var(--silver-500); }
+.sv-metal-tile__glow {
+  position: absolute;
+  inset-inline-end: -30px; top: -30px;
+  width: 130px; height: 130px;
+  border-radius: 999px;
+  filter: blur(40px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.sv-metal-tile--gold .sv-metal-tile__glow { background: var(--gold-400); }
+.sv-metal-tile--silver .sv-metal-tile__glow { background: var(--silver-500); }
+
+/* Brand gradient text utility */
+.sv-goldtext {
+  background: linear-gradient(100deg, var(--gi-gold-strong), var(--gold-300));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

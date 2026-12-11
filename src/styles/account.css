@@ -1,0 +1,247 @@
+/* =========================================================================
+   Saudvex — account.css
+   Layer 3: authenticated account area — sidebar, dashboard, lists.
+   ========================================================================= */
+
+.sv-account {
+  display: grid;
+  grid-template-columns: 264px 1fr;
+  gap: clamp(20px, 3vw, 40px);
+  padding-block: clamp(28px, 4vw, 48px);
+  align-items: start;
+}
+
+.account-sidebar {
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--gi-panel);
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius);
+  padding: 14px;
+  box-shadow: var(--gi-shadow);
+}
+.account-sidebar__head { padding: 8px 12px 14px; border-bottom: 1px solid var(--gi-border); margin-bottom: 8px; }
+.account-sidebar__name { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; }
+.account-sidebar__email { font-size: 0.8rem; color: var(--gi-text-mute); word-break: break-all; }
+
+.account-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--gi-radius-sm);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--gi-text-soft);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.account-nav__link:hover { background: var(--gi-panel-2); color: var(--gi-text); }
+.account-nav__link.is-active { background: var(--gi-gold-soft); color: var(--gi-text); font-weight: 600; }
+.account-nav__link svg { flex-shrink: 0; opacity: 0.85; }
+.account-nav__group { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gi-text-mute); padding: 14px 12px 6px; font-weight: 700; }
+
+/* Mobile account menu — hidden on desktop, shown as a collapsible panel <=980px */
+.account-mobile-toggle { display: none; }
+
+.account-content { min-width: 0; display: flex; flex-direction: column; gap: clamp(18px, 2.5vw, 28px); }
+.account-content h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.account-content__head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+.account-content__head p { margin: 0; }
+
+.account-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.account-stat {
+  background: var(--gi-panel);
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius);
+  padding: 18px;
+  box-shadow: var(--gi-shadow);
+}
+.account-stat b { font-family: var(--serif); font-size: 1.6rem; display: block; }
+.account-stat span { font-size: 0.78rem; color: var(--gi-text-mute); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.account-list { display: flex; flex-direction: column; }
+.account-list__item {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--gi-border);
+  flex-wrap: wrap;
+}
+.account-list__item:last-child { border-bottom: none; }
+
+.account-empty {
+  text-align: center;
+  padding: clamp(32px, 6vw, 60px) 20px;
+  color: var(--gi-text-mute);
+}
+.account-empty svg { margin-inline: auto; margin-bottom: 14px; opacity: 0.5; }
+
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.timeline__step { display: flex; gap: 14px; }
+.timeline__rail { display: flex; flex-direction: column; align-items: center; }
+.timeline__dot {
+  width: 30px; height: 30px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--gi-panel-2); border: 1px solid var(--gi-border-strong);
+  color: var(--gi-text-mute); font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+}
+.timeline__dot.is-done { background: var(--gi-gold); border-color: transparent; color: #1c1503; }
+.timeline__line { width: 2px; flex: 1; background: var(--gi-border); min-height: 26px; }
+.timeline__body { padding-bottom: 22px; }
+.timeline__body b { display: block; font-size: 0.95rem; }
+.timeline__body span { font-size: 0.82rem; color: var(--gi-text-mute); }
+
+/* =========================================================================
+   Vault — custody holdings: live value, accruing ROI and unlock countdown.
+   ========================================================================= */
+.vault-card { display: flex; flex-direction: column; gap: 16px; }
+.vault-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vault-card__stats,
+.vault-overview__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.vault-stat {
+  background: var(--gi-panel-2);
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius-sm);
+  padding: 12px 14px;
+}
+.vault-stat span {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gi-text-mute);
+}
+.vault-stat b { font-family: var(--serif); font-size: 1.2rem; display: block; margin-top: 2px; }
+.vault-stat b small { font-size: 0.78rem; font-weight: 600; }
+
+.vault-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+.vault-meta > div > span {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.vault-meta > div > b { font-size: 0.98rem; }
+
+.vault-progress { display: flex; flex-direction: column; gap: 4px; }
+
+.vault-countdown {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.vault-countdown__unit { display: flex; flex-direction: column; align-items: center; min-width: 34px; }
+.vault-countdown__unit b { font-family: var(--serif); font-size: 1.05rem; line-height: 1; }
+.vault-countdown__unit span { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gi-text-mute); }
+.vault-countdown__sep { color: var(--gi-text-mute); font-weight: 700; align-self: center; }
+.vault-countdown__inline { font-variant-numeric: tabular-nums; font-family: var(--serif); font-size: 1.2rem; }
+
+.vault-metals { display: flex; flex-direction: column; gap: 8px; }
+.vault-metal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius-sm);
+  background: var(--gi-panel);
+  font-size: 0.88rem;
+}
+.vault-metal--spot { background: var(--gi-panel-2); }
+
+.vault-overview__empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--gi-text-mute);
+  padding: 8px 0;
+}
+.vault-overview .settings-card__head h3 { display: flex; align-items: center; gap: 8px; }
+
+/* =========================================================================
+   Tax Center — U.S. tax statements module.
+   ========================================================================= */
+.tax-year-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--gi-text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.tax-year-select select {
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+  color: var(--gi-text);
+  background: var(--gi-panel);
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius-sm);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.tax-card .settings-card__head h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.tax-rows { display: flex; flex-direction: column; }
+.tax-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gi-border);
+  font-size: 0.9rem;
+}
+.tax-row:last-child { border-bottom: none; }
+.tax-row b { font-family: var(--serif); }
+.tax-row--total { border-top: 1px solid var(--gi-border-strong); border-bottom: none; font-weight: 700; }
+.tax-row--total span:first-child { font-weight: 700; }
+.tax-note { margin-top: 12px; align-items: flex-start; }
+.tax-disclaimer { display: flex; align-items: flex-start; gap: 8px; }
+.tax-disclaimer svg { flex-shrink: 0; margin-top: 2px; }
+
+.tax-admin-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--gi-border);
+  border-radius: var(--gi-radius-sm);
+  background: var(--gi-panel-2);
+}
+.tax-admin-form .sv-field { margin-bottom: 0; }
+
+

@@ -1,0 +1,160 @@
+/* =========================================================================
+   Saudvex — responsive.css
+   Layer 6: breakpoints from 320px phones to wide desktop. Every container
+   keeps responsive padding via --gutter.
+   ========================================================================= */
+
+@media (max-width: 1100px) {
+  .sv-footer__grid { grid-template-columns: 1fr 1fr; }
+  .sv-hero__grid { grid-template-columns: 1fr; }
+  .sv-hero__media { order: -1; aspect-ratio: 16 / 9; }
+  .sv-split { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 980px) {
+  .sv-account { grid-template-columns: 1fr; gap: 16px; }
+
+  /* Mobile account menu trigger */
+  .account-mobile-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: start;
+    font: inherit;
+    color: var(--gi-text);
+    background: var(--gi-panel);
+    border: 1px solid var(--gi-border);
+    border-radius: var(--gi-radius);
+    padding: 12px 14px;
+    box-shadow: var(--gi-shadow);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .account-mobile-toggle:hover { border-color: var(--gi-gold); }
+  .account-mobile-toggle .sv-avatar { flex-shrink: 0; }
+  .account-mobile-toggle__label { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+  .account-mobile-toggle__label b { font-family: var(--serif); font-size: 1.02rem; line-height: 1.2; }
+  .account-mobile-toggle__label span {
+    font-size: 0.78rem;
+    color: var(--gi-text-mute);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .account-mobile-toggle__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--gi-panel-2);
+    color: var(--gi-text);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .account-mobile-toggle.is-open .account-mobile-toggle__icon { background: var(--gi-gold-soft); color: var(--gi-gold-ink, var(--gi-text)); }
+
+  /* Collapsible navigation panel */
+  .account-sidebar {
+    display: none;
+    position: static;
+    flex-direction: column;
+    overflow: visible;
+    padding: 12px;
+  }
+  .account-sidebar.is-open { display: flex; }
+  .account-sidebar__head { display: none; }
+  .account-nav { display: flex; flex-direction: column; gap: 2px; }
+  .account-nav__group { display: block; }
+  .account-nav__link { white-space: normal; }
+}
+
+@media (max-width: 900px) {
+  /* The header scrolls with the page on mobile so the wrapped, two-row
+     layout never consumes the viewport. */
+  .sv-header { position: static; }
+
+  /* Two-row header: brand + actions on top, navigation beneath. */
+  .sv-header__inner {
+    height: auto;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px 12px;
+    padding-block: 9px;
+  }
+  .sv-brand { order: 1; }
+  .sv-header__actions { order: 2; gap: 2px; }
+
+  /* Primary navigation wraps so it always fits — never scrolls sideways. */
+  .sv-nav {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin-inline-start: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--gi-border);
+  }
+  .sv-nav__link { padding: 6px 10px; font-size: 0.86rem; }
+
+  .sv-topbar__inner { font-size: 0.72rem; gap: 8px; }
+  .sv-topbar__hide-sm { display: none; }
+
+  /* Data tables shrink and wrap so they fit the screen instead of
+     scrolling sideways. */
+  .sv-table { min-width: 0; }
+  .sv-table th,
+  .sv-table td { padding: 10px; font-size: 0.82rem; white-space: normal; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 720px) {
+  .form-row { grid-template-columns: 1fr; }
+  .sv-hero__stats { gap: 20px; }
+  .sv-footer__grid { grid-template-columns: 1fr; gap: 26px; }
+  .sv-grid--4, .sv-grid--3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .sv-cta-band { border-radius: var(--gi-radius); }
+  .sv-pagehead { padding-block: 26px; }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .sv-grid { gap: var(--space-4); }
+  .sv-grid--2, .sv-grid--3, .sv-grid--4 { grid-template-columns: 1fr; }
+  .sv-hero__cta { flex-direction: column; align-items: stretch; }
+  .sv-hero__cta .sv-btn { width: 100%; }
+  .sv-header__inner { gap: 8px 10px; }
+  .sv-brand__sub { display: none; }
+  .sv-header__actions .sv-icon-btn,
+  .sv-header__actions .theme-toggle { width: 38px; height: 38px; }
+  .sv-header__actions .sv-lang button { padding: 5px 9px; }
+  .sv-card { padding: 16px; }
+  .sv-btn--lg { padding: 0.85rem 1.4rem; }
+  .sv-footer__bottom { flex-direction: column; align-items: flex-start; }
+  .sv-ticker__inner { gap: 6px 16px; }
+}
+
+@media (max-width: 400px) {
+  /* Theme is taken from the system on the smallest screens to keep the
+     header toolbar uncluttered and single-row. */
+  .sv-header__actions .theme-toggle { display: none; }
+  .sv-header__actions .sv-icon-btn { width: 36px; height: 36px; }
+}
+
+@media (max-width: 380px) {
+  :root { --gutter: 14px; }
+  .sv-brand__mark { width: 32px; height: 32px; font-size: 1rem; }
+  .sv-brand__name { font-size: 1.1rem; }
+  .sv-lang button { padding: 6px 9px; }
+}
+
+/* Wide desktop: let content breathe. */
+@media (min-width: 1500px) {
+  :root { --container: 1320px; --container-wide: 1500px; }
+}
+
+/* Landscape phones: trim hero whitespace so the header + hero fit viewport. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .sv-hero { padding-block: 32px; }
+}

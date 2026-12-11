@@ -1,0 +1,47 @@
+/* =========================================================================
+   Saudvex — saudi.css
+   Layer 5: Arabic-first RTL refinements. English copy stays LTR; currency
+   always USD. Uses logical properties so both directions stay balanced.
+   ========================================================================= */
+
+html[lang='ar-SA'] body { font-family: 'DM Sans', 'Noto Naskh Arabic', 'Segoe UI', system-ui, sans-serif; }
+
+html[dir='rtl'] .sv-hero__title { line-height: 1.28; }
+html[dir='rtl'] .sv-brand__sub { letter-spacing: 0.08em; }
+html[dir='rtl'] .sv-eyebrow { letter-spacing: 0.04em; }
+html[dir='rtl'] .sv-nav__link.is-active::after { left: 12px; right: 12px; }
+
+/* Latin numerals render more consistently in mixed AR copy for prices/IDs. */
+html[dir='rtl'] .sv-price,
+html[dir='rtl'] .sv-num,
+html[dir='rtl'] .num,
+html[dir='rtl'] code,
+html[dir='rtl'] .sv-table .num {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* Flip decorative arrows/chevrons in RTL. */
+html[dir='rtl'] [data-flip='rtl'] { transform: scaleX(-1); }
+
+/* Arabic serif headings keep a touch more leading and less tracking. */
+html[lang='ar-SA'] h1,
+html[lang='ar-SA'] h2,
+html[lang='ar-SA'] h3 { letter-spacing: 0; line-height: 1.35; }
+html[lang='ar-SA'] .sv-hero__title { letter-spacing: 0; }
+
+/* Arabic-only font hint for the brand wordmark fallback. */
+html[lang='ar-SA'] .sv-brand__name { letter-spacing: 0; }
+
+/* Saudi-market note styling (copy clarifies USD pricing vs local delivery). */
+.saudi-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.86rem;
+  color: var(--gi-text-soft);
+  padding: 12px 14px;
+  border: 1px dashed var(--gi-border-strong);
+  border-radius: var(--gi-radius-sm);
+  background: var(--gi-panel-2);
+}
