@@ -9,9 +9,9 @@ services:
     branch: main
     # Rebuild + redeploy automatically on every push to the branch above.
     autoDeploy: true
-    # NODE_ENV=production makes npm skip devDependencies, but the build needs
-    # vite (a devDependency) — so force dev deps in for the build step only.
-    buildCommand: npm install --include=dev && npm run build
+    # API-only backend: Cloudflare serves the SPA, so there is no frontend to
+    # build here — a plain production install is all that's needed (no Vite).
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -19,6 +19,9 @@ services:
         value: "20"
       - key: NODE_ENV
         value: production
+      # Render serves /api/* only; the built SPA is hosted by Cloudflare.
+      - key: SERVE_STATIC
+        value: "false"
 
       # --- Required in production ---
       # Pooled Neon/Postgres connection string. Without it the backend falls

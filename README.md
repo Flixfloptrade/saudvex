@@ -69,6 +69,8 @@ All configuration lives in `.env` (see `.env.example`). **Never commit real secr
 | `DATABASE_URL` | PostgreSQL / Neon connection string — enables persistent storage |
 | `SESSION_SECRET` | Session signing secret |
 | `ADMIN_TOKEN` | Token protecting the admin API |
+| `SERVE_STATIC` | Set `false` on Render so the API process serves `/api/*` only (Cloudflare hosts the SPA) |
+| `BACKEND_URL` | Cloudflare **Worker** variable: origin that `/api/*` is proxied to (e.g. `https://saudvex.onrender.com`). Set in the Cloudflare dashboard, not here |
 | `GOLD_API_KEY` / `GOLD_API_URL` / `SILVER_API_URL` | Live spot feed (falls back to an indicative feed when unset) |
 | `SELL_WORKFLOW_ENABLED`, `IDENTITY_PROVIDER_ENABLED`, `CRYPTO_PAYMENTS_ENABLED` | Feature flags (default off) |
 
@@ -82,12 +84,12 @@ Three free tiers, each doing one job:
 
 | Piece | Host | Notes |
 | --- | --- | --- |
-| Frontend (static SPA) | **Cloudflare Workers** | Builds `npm run build` → `dist/`; [`worker/index.js`](worker/index.js) serves the assets and proxies `/api/*` to the backend |
-| Backend (Node API) | **Render** | Uses `render.yaml`; runs `npm start` on `$PORT` |
+| Frontend (static SPA) + DNS/security | **Cloudflare** | DNS, TLS and edge security; builds `npm run build` → `dist/`; [`worker/index.js`](worker/index.js) serves the assets and proxies `/api/*` to the backend |
+| Backend (Node API, `/api/*` only) | **Render** | Uses `render.yaml`; `npm ci` then `npm start` on `$PORT`. Serves no frontend (`SERVE_STATIC=false`) |
 | Database | **Neon** (Postgres) | Set `DATABASE_URL` so data survives restarts and redeploys |
 
 1. **Database → Neon.** Create a project and copy the **pooled** connection string (the host containing `-pooler`).
-2. **Backend → Render.** Create a Web Service from this repo (or apply the included `render.yaml` blueprint) and set `DATABASE_URL` to the Neon string, plus `SESSION_SECRET` and `ADMIN_TOKEN`. The store creates its table automatically on first boot.
+2. **Backend → Render.** Create a Web Service from this repo (or apply the included `render.yaml` blueprint). Build command `npm ci`, start command `npm start`, health check `/api/health`. Set `DATABASE_URL` to the Neon string, keep `SERVE_STATIC=false` (API only — Cloudflare serves the frontend), plus `SESSION_SECRET` and `ADMIN_TOKEN`. The store creates its table automatically on first boot.
 3. **Frontend → Cloudflare.** Import the repo, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`, then add a variable `BACKEND_URL` = your Render URL (e.g. `https://saudvex.onrender.com`). Redeploy.
 
 The Worker is described by [`wrangler.jsonc`](wrangler.jsonc): it serves `dist/` as static assets, falls back to `index.html` for client-side routes (`not_found_handling: single-page-application`, so no `_redirects` file is needed), and runs the Worker first for `/api/*` so those calls reach the backend.
