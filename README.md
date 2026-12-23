@@ -82,15 +82,17 @@ Three free tiers, each doing one job:
 
 | Piece | Host | Notes |
 | --- | --- | --- |
-| Frontend (static SPA) | **Cloudflare Pages** | Builds `npm run build` → `dist/`; `functions/api/[[path]].js` proxies `/api/*` to the backend |
+| Frontend (static SPA) | **Cloudflare Workers** | Builds `npm run build` → `dist/`; [`worker/index.js`](worker/index.js) serves the assets and proxies `/api/*` to the backend |
 | Backend (Node API) | **Render** | Uses `render.yaml`; runs `npm start` on `$PORT` |
 | Database | **Neon** (Postgres) | Set `DATABASE_URL` so data survives restarts and redeploys |
 
 1. **Database → Neon.** Create a project and copy the **pooled** connection string (the host containing `-pooler`).
 2. **Backend → Render.** Create a Web Service from this repo (or apply the included `render.yaml` blueprint) and set `DATABASE_URL` to the Neon string, plus `SESSION_SECRET` and `ADMIN_TOKEN`. The store creates its table automatically on first boot.
-3. **Frontend → Cloudflare Pages.** Import the repo, set the build command to `npm run build` and the output directory to `dist`, then add an environment variable `BACKEND_URL` = your Render URL (e.g. `https://saudvex.onrender.com`). Redeploy.
+3. **Frontend → Cloudflare.** Import the repo, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`, then add a variable `BACKEND_URL` = your Render URL (e.g. `https://saudvex.onrender.com`). Redeploy.
 
-Because the browser only ever talks to the Pages origin, the session cookie keeps working — no CORS. Cloudflare cannot proxy to an external domain via `_redirects`, which is exactly why the request is forwarded by a Pages Function instead.
+The Worker is described by [`wrangler.jsonc`](wrangler.jsonc): it serves `dist/` as static assets, falls back to `index.html` for client-side routes (`not_found_handling: single-page-application`, so no `_redirects` file is needed), and runs the Worker first for `/api/*` so those calls reach the backend.
+
+Because the browser only ever talks to the Cloudflare origin, the session cookie keeps working — no CORS. Cloudflare cannot proxy to an external domain via `_redirects`, which is exactly why the request is forwarded by the Worker instead.
 
 Without `DATABASE_URL` the backend falls back to the encrypted local file (fine locally, but ephemeral on most hosts).
 

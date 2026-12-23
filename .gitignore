@@ -5,6 +5,9 @@ node_modules/
 dist/
 dist-ssr/
 
+# Cloudflare Wrangler
+.wrangler/
+
 # Local environment & secrets (never commit these)
 .env
 .env.local
