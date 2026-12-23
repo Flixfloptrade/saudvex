@@ -133,8 +133,8 @@ export default function Verification() {
             <h3>{ar ? 'متطلبات التحقق' : 'Verification requirements'}</h3>
             <p className="sv-muted">
               {ar
-                ? 'خطوتان مطلوبتان (الهوية وإثبات العنوان) وخطوة اختيارية. اضغط على أي خطوة للبدء.'
-                : 'Two required steps (identity and proof of address) plus one optional. Tap any step to begin.'}
+                ? 'خطوتان مطلوبتان (الهوية وإثبات العنوان) وخطوة اختيارية. اضغط على أي خطوة للبدء. الخطوات المعتمدة مقفلة ولا يمكن فتحها.'
+                : 'Two required steps (identity and proof of address) plus one optional. Tap any step to begin. Approved steps are locked and cannot be reopened.'}
             </p>
           </div>
         </div>
@@ -142,8 +142,12 @@ export default function Verification() {
         <div className="checklist">
           {steps.map((s) => {
             const Ico = s.icon;
-            const locked = s.key === 'liveness' && livenessLocked;
-            const badge = locked
+            // A step staff approved is locked: it is no longer clickable and the
+            // documents can no longer be replaced. A rejection re-opens the step.
+            const approvedLock = s.complete;
+            const livenessOff = s.key === 'liveness' && livenessLocked;
+            const locked = approvedLock || livenessOff;
+            const badge = livenessOff && !approvedLock
               ? { tone: 'sv-badge--mute', label: ar ? 'غير مطلوب' : 'Not required' }
               : badgeFor(s.status, s.optional);
             const body = (
@@ -151,17 +155,22 @@ export default function Verification() {
                 <span className="checklist__tick">{s.complete ? <Check size={13} /> : <Ico size={13} />}</span>
                 <div className="checklist__body">
                   <b>{s.title}</b>
-                  <span>{s.desc}</span>
+                  <span>
+                    {approvedLock
+                      ? (ar ? 'تم الاعتماد — مقفلة ولا يمكن تغييرها.' : 'Approved — locked and cannot be changed.')
+                      : s.desc}
+                  </span>
                 </div>
                 <span className={`sv-badge ${badge.tone}`} style={{ marginInlineStart: 'auto', alignSelf: 'center', flexShrink: 0 }}>
                   {badge.label}
                 </span>
-                {!locked && <ChevronRight size={18} className="checklist__chev" data-flip="rtl" />}
+                {approvedLock
+                  ? <Lock size={15} className="checklist__chev" />
+                  : !locked && <ChevronRight size={18} className="checklist__chev" data-flip="rtl" />}
               </>
             );
             const className = `checklist__item ${s.complete ? 'is-done' : ''} ${locked ? 'is-locked' : 'checklist__item--link'}`;
-            // Once the two required documents are approved, the liveness check
-            // is disabled and no longer opens its upload page.
+            // Locked steps render as a plain row — no link, so they cannot be opened.
             return locked ? (
               <div key={s.key} className={className} aria-disabled="true">
                 {body}

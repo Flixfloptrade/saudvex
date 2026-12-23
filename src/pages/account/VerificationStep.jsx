@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Info,
   Lock,
+  Refresh,
   Upload,
   User,
 } from '../../components/ui/Icon.jsx';
@@ -87,10 +88,15 @@ export default function VerificationStep() {
   const { submissions, loading } = useMyVerification(0);
 
   const ar = lang === 'ar-SA';
+  // An unknown step in the URL is not a page — send the customer back to the
+  // verification overview, where they can pick a step again.
+  const invalidStep = !CONFIG[step];
   const cfg = CONFIG[step] || CONFIG.identity;
   const Ico = cfg.icon;
 
   const existing = submissions[step] || null;
+  // Staff approved this step: the documents are locked and cannot be replaced.
+  const approved = existing?.status === 'approved';
   const fields = DETAIL_FIELDS[step] || [];
   const [files, setFiles] = useState({});
   const [details, setDetails] = useState({});
@@ -98,6 +104,10 @@ export default function VerificationStep() {
   const [editing, setEditing] = useState(true);
   const [error, setError] = useState('');
   const initialized = useRef(false);
+
+  useEffect(() => {
+    if (invalidStep) navigate('/account/verification', { replace: true });
+  }, [invalidStep, navigate]);
 
   // Decide edit vs. summary view once the server snapshot has loaded.
   useEffect(() => {
@@ -164,10 +174,23 @@ export default function VerificationStep() {
       });
       navigate('/account/verification');
     } catch (err) {
+      // Staff approved this step while the form was open. The documents are
+      // locked now, so send the customer back to the overview to start again.
+      if (err?.code === 'already_approved') {
+        push({
+          tone: 'warn',
+          title: ar ? 'الخطوة معتمدة بالفعل' : 'Step already approved',
+          body: ar ? 'لا يمكن استبدال وثائق تم اعتمادها.' : 'Approved documents can no longer be replaced.',
+        });
+        navigate('/account/verification');
+        return;
+      }
       setError(err?.message || (ar ? 'تعذّر إرسال الوثائق.' : 'Could not submit your documents.'));
       setBusy(false);
     }
   }
+
+  if (invalidStep) return null;
 
   return (
     <>
@@ -201,13 +224,15 @@ export default function VerificationStep() {
       {existing && !editing && (
         <div className="sv-card">
           <div className="sv-notice" style={{ marginBottom: 16 }}>
-            <Info size={18} />
+            {approved ? <Lock size={18} /> : <Info size={18} />}
             <span>
-              {existing.status === 'pending'
-                ? (ar ? 'وثائقك قيد المراجعة من قبل الفريق.' : 'Your documents are awaiting staff review.')
-                : existing.status === 'approved'
-                  ? (ar ? 'تم اعتماد وثائقك.' : 'Your documents were approved.')
-                  : (ar ? 'تم رفض وثائقك. يمكنك إعادة الرفع.' : 'Your documents were rejected. You can re-upload.')}
+              {approved
+                ? (ar
+                    ? 'تم اعتماد هذه الخطوة. الوثائق مقفلة ولا يمكن استبدالها. تواصل مع الدعم إن احتجت إلى تغييرها.'
+                    : 'This step is approved. The documents are locked and cannot be replaced — contact support if they need to change.')
+                : existing.status === 'pending'
+                  ? (ar ? 'وثائقك قيد المراجعة من قبل الفريق.' : 'Your documents are awaiting staff review.')
+                  : (ar ? 'تم رفض وثائقك. يمكنك إعادة الرفع.' : 'Your documents were rejected. You can start again.')}
             </span>
           </div>
 
@@ -225,10 +250,28 @@ export default function VerificationStep() {
             })}
           </div>
 
+          {approved && existing.details && (
+            <div className="kyc-review__details" style={{ marginTop: 16, marginBottom: 0 }}>
+              <b>{ar ? 'البيانات المقدَّمة' : 'Details provided'}</b>
+              <dl>
+                {Object.entries(existing.details).map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{DETAIL_FIELDS[step]?.find((f) => f.key === key)?.label[ar ? 'ar' : 'en'] || key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
           <div className="sv-row" style={{ marginTop: 16, justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" className="sv-btn sv-btn--outline" onClick={() => setEditing(true)}>
-              <Upload size={16} /> {ar ? 'إعادة الرفع' : 'Upload again'}
-            </button>
+            {!approved && (
+              <button type="button" className="sv-btn sv-btn--outline" onClick={() => setEditing(true)}>
+                {existing.status === 'rejected'
+                  ? <><Refresh size={16} /> {ar ? 'إعادة المحاولة' : 'Start again'}</>
+                  : <><Upload size={16} /> {ar ? 'إعادة الرفع' : 'Upload again'}</>}
+              </button>
+            )}
             <Link to="/account/verification" className="sv-btn sv-btn--primary">
               {ar ? 'تم' : 'Done'} <ArrowRight size={16} data-flip="rtl" />
             </Link>
@@ -236,7 +279,7 @@ export default function VerificationStep() {
         </div>
       )}
 
-      {(editing || !existing) && (
+      {(editing || !existing) && !approved && (
         <form className="sv-card" onSubmit={submit}>
           <div className="settings-card__head">
             <div>

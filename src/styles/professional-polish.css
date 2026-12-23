@@ -620,6 +620,12 @@
 .checklist__item--link .checklist__tick { color: var(--gi-text-mute); }
 .checklist__chev { color: var(--gi-text-mute); flex-shrink: 0; align-self: center; margin-inline-start: 4px; }
 .checklist__item--link:hover .checklist__chev { color: var(--gi-gold-strong); }
+/* Locked rows (an approved step, or one that is no longer required) are plain
+   rows, not links — they get no pointer affordance. */
+.checklist__item.is-locked { cursor: default; }
+.checklist__item.is-locked .checklist__chev { color: var(--gi-text-mute); }
+.checklist__item.is-done.is-locked .checklist__chev,
+.checklist__item.is-done.is-locked .checklist__body b { color: var(--positive); }
 
 .kyc-back { margin-bottom: 14px; }
 .kyc-head__icon {
