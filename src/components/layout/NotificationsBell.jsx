@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getNotifications, markNotificationsRead } from '../../lib/api.js';
+import { playChime } from '../../lib/sound.js';
 import { usd, relative } from '../../lib/format.js';
 import { Bell, ChevronRight } from '../ui/Icon.jsx';
 
@@ -136,6 +137,8 @@ export default function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [feed, setFeed] = useState({ unread: 0, notifications: [] });
   const wrapRef = useRef(null);
+  // Unread count we last alerted on, so the chime plays only when it grows.
+  const prevUnreadRef = useRef(null);
 
   // Load on sign-in and refresh periodically so new activity shows up.
   useEffect(() => {
@@ -159,6 +162,21 @@ export default function NotificationsBell() {
       clearInterval(id);
     };
   }, [user]);
+
+  // Chime when a new notification arrives. The baseline is set on first read so
+  // existing unread items do not beep on page load.
+  useEffect(() => {
+    if (!user) {
+      prevUnreadRef.current = null;
+      return;
+    }
+    if (prevUnreadRef.current === null) {
+      prevUnreadRef.current = feed.unread;
+      return;
+    }
+    if (feed.unread > prevUnreadRef.current) playChime();
+    prevUnreadRef.current = feed.unread;
+  }, [feed.unread, user]);
 
   useEffect(() => {
     if (!open) return undefined;

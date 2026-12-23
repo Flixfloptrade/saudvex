@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usd } from '../lib/format.js';
-import { Vault, Truck, Globe, Scale } from '../components/ui/Icon.jsx';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
+import { Vault, Truck, Globe, Scale, Check } from '../components/ui/Icon.jsx';
 
 export default function Register() {
   const { t, lang } = useI18n();
@@ -11,15 +12,24 @@ export default function Register() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', custody: 'vault' });
+  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', custody: 'vault' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const ar = lang === 'ar-SA';
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (form.password.length < 8) {
+      setError(ar ? 'يجب أن تكون كلمة المرور ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError(ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
+      return;
+    }
     setBusy(true);
     try {
       await signup({ fullName: form.fullName, email: form.email, password: form.password, locale: lang });
@@ -77,19 +87,43 @@ export default function Register() {
 
                 <div className="sv-field">
                   <label className="sv-label" htmlFor="reg-password">{t('common.password')}</label>
-                  <input
+                  <PasswordInput
                     id="reg-password"
-                    className="sv-input"
-                    type="password"
                     autoComplete="new-password"
                     minLength={8}
                     required
+                    ar={ar}
                     value={form.password}
                     onChange={(e) => set({ password: e.target.value })}
                   />
                   <span className="sv-hint">
-                    {lang === 'ar-SA' ? '٨ أحرف على الأقل. تُخزَّن كلمات المرور كتجزئة scrypt.' : 'At least 8 characters. Passwords are stored as a scrypt hash.'}
+                    {ar ? '٨ أحرف على الأقل. تُخزَّن كلمات المرور كتجزئة scrypt.' : 'At least 8 characters. Passwords are stored as a scrypt hash.'}
                   </span>
+                </div>
+
+                <div className="sv-field">
+                  <label className="sv-label" htmlFor="reg-confirm-password">
+                    {ar ? 'تأكيد كلمة المرور' : 'Re-enter password'}
+                  </label>
+                  <PasswordInput
+                    id="reg-confirm-password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    ar={ar}
+                    value={form.confirmPassword}
+                    onChange={(e) => set({ confirmPassword: e.target.value })}
+                  />
+                  {form.confirmPassword && form.confirmPassword === form.password && (
+                    <span className="sv-hint sv-up">
+                      <Check size={13} style={{ verticalAlign: '-2px' }} /> {ar ? 'متطابقتان' : 'Passwords match'}
+                    </span>
+                  )}
+                  {form.confirmPassword && form.confirmPassword !== form.password && (
+                    <span className="sv-hint" style={{ color: 'var(--negative)' }}>
+                      {ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.'}
+                    </span>
+                  )}
                 </div>
 
                 <div className="sv-field">

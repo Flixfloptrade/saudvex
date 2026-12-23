@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
 import { adminLogin } from '../../lib/api.js';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import { Info, Lock, Shield, User } from '../../components/ui/Icon.jsx';
 import LanguageToggle from '../../components/layout/LanguageToggle.jsx';
 
@@ -81,10 +82,8 @@ export default function AdminLogin() {
               <Lock size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />
               Password
             </label>
-            <input
+            <PasswordInput
               id="admin-password"
-              className="sv-input"
-              type="password"
               autoComplete="current-password"
               placeholder="Enter password"
               value={password}

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useI18n } from '../../context/LanguageContext.jsx';
 import { getAccountOrders, getSupportThread, sendSupportMessage } from '../../lib/api.js';
+import { playChime } from '../../lib/sound.js';
 import { Chat, Close, Lock, Plus, Send } from '../ui/Icon.jsx';
 
 // How often the open panel re-checks for an admin reply.
@@ -70,6 +71,9 @@ export default function SupportChat() {
   const endRef = useRef(null);
   const fieldRef = useRef(null);
   const rootRef = useRef(null);
+  // Newest staff reply timestamp we have already alerted on, so the chime fires
+  // once per new reply rather than on every poll.
+  const lastReplyRef = useRef(null);
 
   const signedIn = !!user && !loading;
   const wantsChat = new URLSearchParams(location.search).get('chat') === '1';
@@ -116,6 +120,7 @@ export default function SupportChat() {
     setOrders([]);
     setDraft('');
     setUnread(0);
+    lastReplyRef.current = null;
   }, [user?.id]);
 
   // Coming back from the sign-in hand-off: open the panel and tidy the URL.
@@ -195,6 +200,32 @@ export default function SupportChat() {
     }
     setUnread(total);
   }, [tickets, open, selectedId, signedIn]);
+
+  // Play a chime the moment a new staff reply arrives, so the customer is
+  // alerted even when the panel is closed. The first load only records the
+  // baseline — we never beep for replies that were already there.
+  const latestReplyMs = useMemo(() => {
+    let max = 0;
+    for (const t of tickets || []) {
+      for (const m of t.messages || []) {
+        if (m.from === 'admin') max = Math.max(max, messageMs(m));
+      }
+    }
+    return max;
+  }, [tickets]);
+
+  useEffect(() => {
+    if (!signedIn) {
+      lastReplyRef.current = null;
+      return;
+    }
+    if (lastReplyRef.current === null) {
+      lastReplyRef.current = latestReplyMs;
+      return;
+    }
+    if (latestReplyMs > lastReplyRef.current) playChime();
+    lastReplyRef.current = latestReplyMs;
+  }, [latestReplyMs, signedIn]);
 
   // Keep the newest message in view.
   useEffect(() => {

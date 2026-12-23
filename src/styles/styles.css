@@ -368,6 +368,27 @@ p { margin: 0 0 1em; color: var(--gi-text-soft); }
 .sv-hint { font-size: 0.78rem; color: var(--gi-text-mute); }
 .sv-error { font-size: 0.82rem; color: var(--negative); }
 
+/* Password field: keeps the show/hide toggle pinned inside the input. */
+.sv-password { position: relative; display: block; }
+.sv-password > .sv-input { padding-inline-end: 2.75rem; }
+.sv-password__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--gi-text-mute);
+  cursor: pointer;
+  border-start-end-radius: var(--gi-radius-sm);
+  border-end-end-radius: var(--gi-radius-sm);
+}
+.sv-password__toggle:hover { color: var(--gi-text); }
+.sv-password__toggle:focus-visible { outline: none; color: var(--gi-gold); box-shadow: var(--gi-ring); }
+
 /* Checkbox / radio */
 .sv-check {
   display: flex;

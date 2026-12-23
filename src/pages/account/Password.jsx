@@ -3,6 +3,7 @@ import { useI18n } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { changePassword } from '../../lib/api.js';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import { Lock, Check } from '../../components/ui/Icon.jsx';
 
 function score(pw) {
@@ -77,9 +78,8 @@ export default function Password() {
 
         <div className="sv-field">
           <label className="sv-label">{ar ? 'كلمة المرور الحالية' : 'Current password'}</label>
-          <input
-            type="password"
-            className="sv-input"
+          <PasswordInput
+            ar={ar}
             value={form.currentPassword}
             onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
             autoComplete="current-password"
@@ -88,9 +88,8 @@ export default function Password() {
 
         <div className="sv-field">
           <label className="sv-label">{ar ? 'كلمة المرور الجديدة' : 'New password'}</label>
-          <input
-            type="password"
-            className="sv-input"
+          <PasswordInput
+            ar={ar}
             value={form.newPassword}
             onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
             autoComplete="new-password"
@@ -112,9 +111,8 @@ export default function Password() {
 
         <div className="sv-field">
           <label className="sv-label">{ar ? 'تأكيد كلمة المرور' : 'Confirm password'}</label>
-          <input
-            type="password"
-            className="sv-input"
+          <PasswordInput
+            ar={ar}
             value={form.confirm}
             onChange={(e) => setForm({ ...form, confirm: e.target.value })}
             autoComplete="new-password"

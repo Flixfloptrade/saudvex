@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 import { Shield, Globe } from '../components/ui/Icon.jsx';
 
 export default function Login() {
@@ -63,12 +64,11 @@ export default function Login() {
 
                 <div className="sv-field">
                   <label className="sv-label" htmlFor="login-password">{t('common.password')}</label>
-                  <input
+                  <PasswordInput
                     id="login-password"
-                    className="sv-input"
-                    type="password"
                     autoComplete="current-password"
                     required
+                    ar={lang === 'ar-SA'}
                     value={form.password}
                     onChange={(e) => set({ password: e.target.value })}
                   />

@@ -237,7 +237,21 @@ export const Image = (p) => (
     <path d="M21 16l-4.5-4.5L7 21" />
   </S>
 );
+export const Eye = (p) => (
+  <S {...p}>
+    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+    <circle cx="12" cy="12" r="2.6" />
+  </S>
+);
+export const EyeOff = (p) => (
+  <S {...p}>
+    <path d="M3 3l18 18" />
+    <path d="M10.6 6.2A9.9 9.9 0 0 1 12 6.1c6.5 0 10 5.9 10 5.9a17.4 17.4 0 0 1-3.3 3.8" />
+    <path d="M6.2 6.6A17 17 0 0 0 2 12s3.5 5.9 10 5.9a9.9 9.9 0 0 0 3.4-.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </S>
+);
 
-const ICONS = { Sun, Moon, Cart, User, Menu, Close, Shield, Truck, Vault, Check, ChevronRight, ChevronDown, ArrowRight, Plus, Minus, Search, Lock, Doc, Bell, Refresh, Scale, Coin, Bar, Globe, Trend, Headset, Copy, Info, Wallet, Activity, Grid, Logout, Bolt, Upload, Image };
+const ICONS = { Sun, Moon, Cart, User, Menu, Close, Shield, Truck, Vault, Check, ChevronRight, ChevronDown, ArrowRight, Plus, Minus, Search, Lock, Doc, Bell, Refresh, Scale, Coin, Bar, Globe, Trend, Headset, Copy, Info, Wallet, Activity, Grid, Logout, Bolt, Upload, Image, Eye, EyeOff };
 
 export default ICONS;
