@@ -3,6 +3,12 @@ services:
     name: saudvex
     runtime: node
     plan: free
+    # Closest region to the Gulf/KSA audience. Change to oregon / ohio /
+    # virginia / singapore if your users are elsewhere.
+    region: frankfurt
+    branch: main
+    # Rebuild + redeploy automatically on every push to the branch above.
+    autoDeploy: true
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -11,18 +17,44 @@ services:
         value: "20"
       - key: NODE_ENV
         value: production
-      # Set this to your Neon (PostgreSQL) connection string so data persists
-      # across restarts and redeploys. Without it the backend falls back to the
-      # ephemeral encrypted file — fine for a demo, but data resets on each deploy.
+
+      # --- Required in production ---
+      # Pooled Neon/Postgres connection string. Without it the backend falls
+      # back to an ephemeral file that resets on every deploy.
       - key: DATABASE_URL
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      # Token that unlocks the /admin portal. Render generates a random one;
+      # copy it from the dashboard (Environment tab) to sign in — or replace it
+      # with a value of your own.
       - key: ADMIN_TOKEN
         generateValue: true
+
+      # --- Feature flags (default OFF) ---
       - key: SELL_WORKFLOW_ENABLED
         value: "false"
       - key: IDENTITY_PROVIDER_ENABLED
         value: "false"
       - key: CRYPTO_PAYMENTS_ENABLED
         value: "false"
+
+      # --- Optional tuning (sensible defaults; edit in the dashboard if needed) ---
+      - key: DATA_DIR
+        value: ./.data
+      - key: SPOT_POLL_MS
+        value: "5000"
+      - key: GOLD_API_URL
+        value: https://api.gold-api.com/price/XAU
+      - key: SILVER_API_URL
+        value: https://api.gold-api.com/price/XAG
+      - key: MIN_ORDER_USD
+        value: "10000"
+      - key: DELIVERY_FEE_USD
+        value: "25"
+      - key: VAULT_FEE_USD
+        value: "10"
+      - key: TAX_RATE
+        value: "0.08"
+      - key: BUYBACK_ADJUSTMENT
+        value: "0.05"
