@@ -68,7 +68,8 @@ All configuration lives in `.env` (see `.env.example`). **Never commit real secr
 | `DATA_DIR` | Directory for the encrypted data store (used when `DATABASE_URL` is unset) |
 | `DATABASE_URL` | PostgreSQL / Neon connection string — enables persistent storage |
 | `SESSION_SECRET` | Session signing secret |
-| `ADMIN_TOKEN` | Token protecting the admin API |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Staff console sign-in. Blank uses the built-in default; set your own to change it |
+| `ADMIN_TOKEN` | Break-glass credential, accepted instead of a staff session |
 | `SERVE_STATIC` | Set `false` on Render so the API process serves `/api/*` only (Cloudflare hosts the SPA) |
 | `BACKEND_URL` | Cloudflare **Worker** variable: origin that `/api/*` is proxied to (e.g. `https://saudvex.onrender.com`). Set in the Cloudflare dashboard, not here |
 | `GOLD_API_KEY` / `GOLD_API_URL` / `SILVER_API_URL` | Live spot feed (falls back to an indicative feed when unset) |
@@ -76,7 +77,7 @@ All configuration lives in `.env` (see `.env.example`). **Never commit real secr
 
 ## Admin access
 
-The admin API is protected by the `x-admin-token` header (default `saudvex-admin` — change it via `ADMIN_TOKEN`). The admin UI is served at `/admin`.
+Staff sign in to `/admin` with an email and password. The default is built in; set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment to replace it (the password is stored only as a scrypt hash). A successful sign-in issues an 8-hour staff session, sent to the API as the `x-admin-token` header or the `sv_admin` cookie. `ADMIN_TOKEN` remains available as a break-glass credential.
 
 ## Deployment
 
@@ -89,7 +90,7 @@ Three free tiers, each doing one job:
 | Database | **Neon** (Postgres) | Set `DATABASE_URL` so data survives restarts and redeploys |
 
 1. **Database → Neon.** Create a project and copy the **pooled** connection string (the host containing `-pooler`).
-2. **Backend → Render.** Create a Web Service from this repo (or apply the included `render.yaml` blueprint). Build command `npm ci`, start command `npm start`, health check `/api/health`. Set `DATABASE_URL` to the Neon string, keep `SERVE_STATIC=false` (API only — Cloudflare serves the frontend), plus `SESSION_SECRET` and `ADMIN_TOKEN`. The store creates its table automatically on first boot.
+2. **Backend → Render.** Create a Web Service from this repo (or apply the included `render.yaml` blueprint). Build command `npm ci`, start command `npm start`, health check `/api/health`. Set `DATABASE_URL` to the Neon string, keep `SERVE_STATIC=false` (API only — Cloudflare serves the frontend), plus `SESSION_SECRET` and, if you want to override the built-in staff login, `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The store creates its table automatically on first boot.
 3. **Frontend → Cloudflare.** Import the repo, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`, then add a variable `BACKEND_URL` = your Render URL (e.g. `https://saudvex.onrender.com`). Redeploy.
 
 The Worker is described by [`wrangler.jsonc`](wrangler.jsonc): it serves `dist/` as static assets, falls back to `index.html` for client-side routes (`not_found_handling: single-page-application`, so no `_redirects` file is needed), and runs the Worker first for `/api/*` so those calls reach the backend.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../../context/LanguageContext.jsx';
-import { getAdminSummary } from '../../lib/api.js';
+import { adminLogout, getAdminSummary } from '../../lib/api.js';
 import { usd } from '../../lib/format.js';
 import {
   Activity,
@@ -93,6 +93,7 @@ export default function AdminLayout() {
 
   function signOut() {
     localStorage.removeItem('sv-admin');
+    adminLogout().catch(() => {});
     navigate('/admin/login', { replace: true });
   }
 

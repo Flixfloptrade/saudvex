@@ -30,9 +30,13 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
-      # Token that unlocks the /admin portal. Render generates a random one;
-      # copy it from the dashboard (Environment tab) to sign in — or replace it
-      # with a value of your own.
+      # Staff console (/admin) signs in with email + password. A default is built
+      # into the app; set ADMIN_EMAIL / ADMIN_PASSWORD here to override it.
+      # ADMIN_TOKEN is only a break-glass credential.
+      # - key: ADMIN_EMAIL
+      #   value: you@example.com
+      # - key: ADMIN_PASSWORD
+      #   sync: false
       - key: ADMIN_TOKEN
         generateValue: true
 

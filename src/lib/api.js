@@ -192,8 +192,11 @@ export async function adminReviewVerification(token, id, patch) {
   return request(`/admin/verifications/${id}`, { method: 'PATCH', headers: { 'x-admin-token': token }, body: patch });
 }
 
-export async function adminLogin(token) {
-  return request('/admin/login', { method: 'POST', body: { token } });
+export async function adminLogin(email, password) {
+  return request('/admin/login', { method: 'POST', body: { email, password } });
+}
+export async function adminLogout() {
+  return request('/admin/logout', { method: 'POST' });
 }
 export async function getAdminSummary(token) {
   return request('/admin/summary', { headers: { 'x-admin-token': token } });

@@ -2,32 +2,33 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
 import { adminLogin } from '../../lib/api.js';
-import { Info, Lock, Shield } from '../../components/ui/Icon.jsx';
+import { Info, Lock, Shield, User } from '../../components/ui/Icon.jsx';
 import LanguageToggle from '../../components/layout/LanguageToggle.jsx';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const { push } = useToast();
-  const [token, setToken] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
-    const value = token.trim();
-    if (!value) {
-      setError('Enter the admin token to continue.');
+    const user = email.trim();
+    if (!user || !password) {
+      setError('Enter your email and password to continue.');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      const res = await adminLogin(value);
-      localStorage.setItem('sv-admin', res?.token || value);
+      const res = await adminLogin(user, password);
+      localStorage.setItem('sv-admin', res?.token || '');
       push({ title: 'Signed in', body: 'Welcome to the Saudvex staff console.', tone: 'gold' });
       navigate('/admin', { replace: true });
     } catch (err) {
-      setError(err?.message || 'Invalid admin token.');
+      setError(err?.message || 'Email or password is incorrect.');
     } finally {
       setBusy(false);
     }
@@ -52,28 +53,47 @@ export default function AdminLogin() {
         <span className="sv-eyebrow">Secure area</span>
         <h1 style={{ margin: '8px 0 6px', fontSize: '1.5rem' }}>Admin sign in</h1>
         <p className="sv-lead" style={{ fontSize: '0.92rem', marginBottom: 20 }}>
-          Enter the shared admin token to manage orders, inventory, pricing and customers.
+          Sign in with your staff email and password to manage orders, inventory, pricing and customers.
         </p>
 
         <form onSubmit={onSubmit}>
           <div className="sv-field">
-            <label className="sv-label" htmlFor="admin-token">
-              <Lock size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />
-              Admin token
+            <label className="sv-label" htmlFor="admin-email">
+              <User size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />
+              Email
             </label>
             <input
-              id="admin-token"
+              id="admin-email"
               className="sv-input"
-              type="password"
-              autoComplete="off"
-              placeholder="Enter token"
-              value={token}
+              type="email"
+              autoComplete="username"
+              placeholder="you@example.com"
+              value={email}
               onChange={(e) => {
-                setToken(e.target.value);
+                setEmail(e.target.value);
                 if (error) setError('');
               }}
             />
-            <span className="sv-hint">The token is stored locally under the key &ldquo;sv-admin&rdquo;.</span>
+          </div>
+
+          <div className="sv-field">
+            <label className="sv-label" htmlFor="admin-password">
+              <Lock size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />
+              Password
+            </label>
+            <input
+              id="admin-password"
+              className="sv-input"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
+            />
+            <span className="sv-hint">Your session is stored locally under the key &ldquo;sv-admin&rdquo;.</span>
           </div>
 
           {error && (
