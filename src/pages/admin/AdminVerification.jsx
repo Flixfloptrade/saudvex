@@ -8,6 +8,16 @@ import { useAdminSubmissions, reviewSubmission, KYC_STATUS, KYC_STEP_LABEL } fro
 // Staff review of customer KYC submissions. Reads the shared server-side
 // records behind the admin token, so uploads from any device appear here and
 // approvals are visible to the customer immediately.
+
+// Labels for the details a customer types before uploading (see the address step).
+const DETAIL_LABELS = {
+  fullName: 'Full name',
+  line1: 'Address',
+  city: 'City',
+  postalCode: 'Postal code',
+  country: 'Country',
+};
+
 export default function AdminVerification() {
   const { token } = useOutletContext();
   const { push } = useToast();
@@ -84,6 +94,24 @@ export default function AdminVerification() {
                   </div>
                   <span className={`sv-badge ${meta.tone}`}>{meta.label}</span>
                 </div>
+
+                {row.details && Object.keys(row.details).length > 0 && (
+                  <div className="kyc-review__details">
+                    <b>Details provided</b>
+                    <dl>
+                      {Object.entries(row.details).map(([key, value]) => (
+                        <div key={key}>
+                          <dt>{DETAIL_LABELS[key] || key}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="sv-muted">
+                      Check these against the document image
+                      {row.email ? ` and the account record (${row.email})` : ''}.
+                    </p>
+                  </div>
+                )}
 
                 <div className="kyc-thumbs">
                   {photos.map(([key, url]) => (

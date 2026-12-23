@@ -665,6 +665,22 @@
 .kyc-thumb__btn:hover img, .kyc-thumb a:hover img { border-color: var(--gi-gold); }
 .kyc-thumb figcaption { margin-top: 6px; font-size: 0.74rem; color: var(--gi-text-mute); text-align: center; text-transform: capitalize; }
 
+/* Details typed before an upload (proof of address), shown to staff next to the document. */
+.kyc-details { margin: 4px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--gi-border); }
+.kyc-review__details {
+  margin-bottom: 14px; padding: 12px 14px;
+  border: 1px solid var(--gi-border); border-radius: var(--gi-radius-sm); background: var(--gi-panel-2);
+}
+.kyc-review__details > b {
+  display: block; margin-bottom: 8px; font-size: 0.76rem;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--gi-text-mute);
+}
+.kyc-review__details dl { margin: 0; display: grid; gap: 6px; }
+.kyc-review__details dl > div { display: grid; grid-template-columns: minmax(88px, 34%) 1fr; gap: 10px; font-size: 0.84rem; }
+.kyc-review__details dt { color: var(--gi-text-mute); }
+.kyc-review__details dd { margin: 0; overflow-wrap: anywhere; }
+.kyc-review__details p { margin: 10px 0 0; font-size: 0.78rem; }
+
 .admin-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: var(--space-5); }
 .admin-empty { display: grid; place-items: center; gap: 8px; text-align: center; padding: clamp(28px, 6vw, 52px); color: var(--gi-text-mute); }
 

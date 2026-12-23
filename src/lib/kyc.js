@@ -27,8 +27,8 @@ export async function fetchMyVerification() {
   return { ...emptySubmissions(), ...(res?.submissions || {}) };
 }
 
-export async function saveSubmission(step, { files, name = '' }) {
-  const res = await submitVerificationStep(step, { files, name });
+export async function saveSubmission(step, { files, name = '', details = null }) {
+  const res = await submitVerificationStep(step, { files, name, details });
   return res?.submission || null;
 }
 

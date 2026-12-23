@@ -54,6 +54,18 @@ const CONFIG = {
   },
 };
 
+// Steps that ask the customer to type their details before uploading, so staff
+// can check the document against them.
+const DETAIL_FIELDS = {
+  address: [
+    { key: 'fullName', autoComplete: 'name', label: { en: 'Full name (as on the document)', ar: 'الاسم الكامل (كما في الوثيقة)' } },
+    { key: 'line1', autoComplete: 'street-address', label: { en: 'Address', ar: 'العنوان' } },
+    { key: 'city', autoComplete: 'address-level2', label: { en: 'City', ar: 'المدينة' } },
+    { key: 'postalCode', autoComplete: 'postal-code', label: { en: 'Postal code', ar: 'الرمز البريدي' } },
+    { key: 'country', autoComplete: 'country-name', label: { en: 'Country', ar: 'الدولة' } },
+  ],
+};
+
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function readFile(file) {
@@ -79,7 +91,9 @@ export default function VerificationStep() {
   const Ico = cfg.icon;
 
   const existing = submissions[step] || null;
+  const fields = DETAIL_FIELDS[step] || [];
   const [files, setFiles] = useState({});
+  const [details, setDetails] = useState({});
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(true);
   const [error, setError] = useState('');
@@ -90,10 +104,13 @@ export default function VerificationStep() {
     if (initialized.current || loading) return;
     initialized.current = true;
     setEditing(!existing);
+    // Restore what was typed last time so a re-upload doesn't start blank.
+    if (existing?.details) setDetails(existing.details);
   }, [loading, existing]);
 
   const statusMeta = existing ? KYC_STATUS[existing.status] : null;
   const allFilled = useMemo(() => cfg.slots.every((s) => files[s.key]?.url), [cfg, files]);
+  const detailsFilled = useMemo(() => fields.every((f) => (details[f.key] || '').trim()), [fields, details]);
 
   async function onPick(slotKey, file) {
     setError('');
@@ -120,6 +137,10 @@ export default function VerificationStep() {
 
   async function submit(e) {
     e.preventDefault();
+    if (fields.length && !detailsFilled) {
+      setError(ar ? 'يرجى إدخال اسمك وعنوانك قبل الرفع.' : 'Please enter your name and address before uploading.');
+      return;
+    }
     if (!allFilled) {
       setError(ar ? 'يرجى رفع جميع الصور المطلوبة.' : 'Please upload all required images.');
       return;
@@ -131,7 +152,11 @@ export default function VerificationStep() {
       payload[s.key] = files[s.key].url;
     });
     try {
-      await saveSubmission(step, { files: payload, name: user?.email || user?.fullName || '' });
+      await saveSubmission(step, {
+        files: payload,
+        name: details.fullName || user?.email || user?.fullName || '',
+        details: fields.length ? details : null,
+      });
       push({
         tone: 'ok',
         title: ar ? 'تم الإرسال للمراجعة' : 'Submitted for review',
@@ -224,6 +249,27 @@ export default function VerificationStep() {
             </div>
           </div>
 
+          {fields.length > 0 && (
+            <div className="kyc-details">
+              <p className="sv-muted" style={{ marginTop: 0 }}>
+                {ar
+                  ? 'أدخل بياناتك كما تظهر على الوثيقة، ثم ارفع الوثيقة ليتمكن الفريق من مطابقتها.'
+                  : 'Enter your details exactly as they appear on the document, then upload it so staff can check they match.'}
+              </p>
+              {fields.map((f) => (
+                <div key={f.key} className="sv-field">
+                  <label className="sv-label">{ar ? f.label.ar : f.label.en}</label>
+                  <input
+                    className="sv-input"
+                    autoComplete={f.autoComplete}
+                    value={details[f.key] || ''}
+                    onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="kyc-grid">
             {cfg.slots.map((slot) => (
               <div key={slot.key} className="kyc-slot">
@@ -276,7 +322,7 @@ export default function VerificationStep() {
                 {ar ? 'إلغاء' : 'Cancel'}
               </button>
             )}
-            <button type="submit" className="sv-btn sv-btn--primary" disabled={!allFilled || busy}>
+            <button type="submit" className="sv-btn sv-btn--primary" disabled={!allFilled || !detailsFilled || busy}>
               <Upload size={16} /> {busy ? (ar ? 'جارٍ الإرسال…' : 'Submitting…') : (ar ? 'إرسال للمراجعة' : 'Submit for review')}
             </button>
           </div>
