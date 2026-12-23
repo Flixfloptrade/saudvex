@@ -9,7 +9,9 @@ services:
     branch: main
     # Rebuild + redeploy automatically on every push to the branch above.
     autoDeploy: true
-    buildCommand: npm ci && npm run build
+    # NODE_ENV=production makes npm skip devDependencies, but the build needs
+    # vite (a devDependency) — so force dev deps in for the build step only.
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
