@@ -44,8 +44,8 @@ export default function Verification() {
       optional: true,
       title: ar ? 'التحقق الحيوي' : 'Liveness check',
       desc: ar
-        ? 'التقاط سريع للتأكد من أنك الشخص الحقيقي.'
-        : 'A quick capture to confirm you are the real person.',
+        ? 'التقاط مباشر بالكاميرا للتأكد من أنك الشخص الحقيقي.'
+        : 'A live camera check to confirm you are the real person.',
     },
   ].map((s) => {
     const sub = submissions[s.key];

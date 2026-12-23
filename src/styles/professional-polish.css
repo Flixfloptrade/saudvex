@@ -687,6 +687,38 @@
 .kyc-review__details dd { margin: 0; overflow-wrap: anywhere; }
 .kyc-review__details p { margin: 10px 0 0; font-size: 0.78rem; }
 
+/* Live liveness check — camera stage with an oval guide. */
+.liveness { display: flex; flex-direction: column; gap: 12px; }
+.liveness__stage {
+  position: relative; width: 100%; max-width: 420px; margin-inline: auto;
+  aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--gi-radius);
+  background: #0b0a08; border: 1px solid var(--gi-border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.liveness__stage.is-ok {
+  border-color: var(--positive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--positive) 25%, transparent);
+}
+.liveness__video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.liveness__oval {
+  position: absolute; inset: 8% 18%; pointer-events: none;
+  border: 2px dashed rgba(255, 255, 255, 0.5); border-radius: 50% / 42%;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.28);
+}
+.liveness__overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; padding: 20px;
+  text-align: center; background: rgba(10, 9, 7, 0.78); color: #fff; font-size: 0.88rem;
+}
+.liveness__hint { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.86rem; color: var(--gi-text-soft); }
+.liveness__dot { width: 9px; height: 9px; border-radius: 999px; background: var(--gi-text-mute); }
+.liveness__dot.is-ok { background: var(--positive); }
+.liveness__shot { width: 100%; max-width: 420px; margin-inline: auto; }
+.liveness__shot img {
+  display: block; width: 100%; border-radius: var(--gi-radius);
+  border: 1px solid var(--gi-border);
+}
+
 .admin-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: var(--space-5); }
 .admin-empty { display: grid; place-items: center; gap: 8px; text-align: center; padding: clamp(28px, 6vw, 52px); color: var(--gi-text-mute); }
 

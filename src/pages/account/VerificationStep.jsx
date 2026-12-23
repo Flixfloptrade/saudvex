@@ -17,6 +17,7 @@ import {
   User,
 } from '../../components/ui/Icon.jsx';
 import { useMyVerification, saveSubmission, KYC_STATUS } from '../../lib/kyc.js';
+import LivenessCapture from '../../components/kyc/LivenessCapture.jsx';
 
 // Upload step for KYC verification. Supports the identity (front + back),
 // proof-of-address and liveness steps. Submission moves to "pending review"
@@ -46,12 +47,14 @@ const CONFIG = {
   liveness: {
     icon: Lock,
     optional: true,
+    // Handled by the live camera capture, not a file upload.
+    camera: true,
     title: { en: 'Liveness check', ar: 'التحقق الحيوي' },
     desc: {
-      en: 'Capture a quick selfie to confirm you are the real person.',
-      ar: 'التقط صورة شخصية سريعة للتأكد من أنك الشخص الحقيقي.',
+      en: 'Take a live photo from your camera to confirm you are the real person.',
+      ar: 'التقط صورة حية من كاميرتك للتأكد من أنك الشخص الحقيقي.',
     },
-    slots: [{ key: 'selfie', label: { en: 'Selfie', ar: 'صورة شخصية' } }],
+    slots: [{ key: 'selfie', label: { en: 'Live photo', ar: 'صورة حية' } }],
   },
 };
 
@@ -97,6 +100,8 @@ export default function VerificationStep() {
   const existing = submissions[step] || null;
   // Staff approved this step: the documents are locked and cannot be replaced.
   const approved = existing?.status === 'approved';
+  // Liveness uses a live camera capture instead of a file upload.
+  const isLiveness = step === 'liveness';
   const fields = DETAIL_FIELDS[step] || [];
   const [files, setFiles] = useState({});
   const [details, setDetails] = useState({});
@@ -283,11 +288,19 @@ export default function VerificationStep() {
         <form className="sv-card" onSubmit={submit}>
           <div className="settings-card__head">
             <div>
-              <h3>{ar ? 'رفع الوثائق' : 'Upload documents'}</h3>
+              <h3>
+                {isLiveness
+                  ? (ar ? 'التحقق الحيوي المباشر' : 'Live liveness check')
+                  : (ar ? 'رفع الوثائق' : 'Upload documents')}
+              </h3>
               <p className="sv-muted">
-                {ar
-                  ? 'التنسيقات المقبولة: PNG أو JPG — بحد أقصى 5 ميجابايت لكل صورة.'
-                  : 'Accepted formats: PNG or JPG — up to 5 MB each.'}
+                {isLiveness
+                  ? (ar
+                      ? 'استخدم كاميرتك لالتقاط صورة حية — لا يُقبل رفع ملف.'
+                      : 'Use your camera to take a live photo — uploading a file is not accepted.')
+                  : (ar
+                      ? 'التنسيقات المقبولة: PNG أو JPG — بحد أقصى 5 ميجابايت لكل صورة.'
+                      : 'Accepted formats: PNG or JPG — up to 5 MB each.')}
               </p>
             </div>
           </div>
@@ -313,41 +326,56 @@ export default function VerificationStep() {
             </div>
           )}
 
-          <div className="kyc-grid">
-            {cfg.slots.map((slot) => (
-              <div key={slot.key} className="kyc-slot">
-                <span className="kyc-slot__label">{ar ? slot.label.ar : slot.label.en}</span>
-                {files[slot.key] ? (
-                  <div className="kyc-slot__preview">
-                    <img src={files[slot.key].url} alt={ar ? slot.label.ar : slot.label.en} />
-                    <button
-                      type="button"
-                      className="kyc-slot__remove"
-                      onClick={() => remove(slot.key)}
-                      aria-label={ar ? 'إزالة' : 'Remove'}
-                    >
-                      <Close size={15} />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="kyc-slot__drop">
-                    <ImageIcon size={24} />
-                    <b>{ar ? 'اضغط للرفع' : 'Click to upload'}</b>
-                    <span className="sv-muted">{ar ? 'PNG أو JPG' : 'PNG or JPG'}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(e) => {
-                        onPick(slot.key, e.target.files?.[0]);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
-            ))}
-          </div>
+          {isLiveness ? (
+            <LivenessCapture
+              ar={ar}
+              value={files.selfie?.url || null}
+              onCapture={(f) =>
+                setFiles((s) => {
+                  const next = { ...s };
+                  if (f) next.selfie = f;
+                  else delete next.selfie;
+                  return next;
+                })
+              }
+            />
+          ) : (
+            <div className="kyc-grid">
+              {cfg.slots.map((slot) => (
+                <div key={slot.key} className="kyc-slot">
+                  <span className="kyc-slot__label">{ar ? slot.label.ar : slot.label.en}</span>
+                  {files[slot.key] ? (
+                    <div className="kyc-slot__preview">
+                      <img src={files[slot.key].url} alt={ar ? slot.label.ar : slot.label.en} />
+                      <button
+                        type="button"
+                        className="kyc-slot__remove"
+                        onClick={() => remove(slot.key)}
+                        aria-label={ar ? 'إزالة' : 'Remove'}
+                      >
+                        <Close size={15} />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="kyc-slot__drop">
+                      <ImageIcon size={24} />
+                      <b>{ar ? 'اضغط للرفع' : 'Click to upload'}</b>
+                      <span className="sv-muted">{ar ? 'PNG أو JPG' : 'PNG or JPG'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => {
+                          onPick(slot.key, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {error && <p className="kyc-error">{error}</p>}
 
