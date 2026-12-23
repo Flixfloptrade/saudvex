@@ -11,5 +11,10 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
+  },
+  // Origin that /api/* is proxied to. Not a secret, so it lives in the repo
+  // (a dashboard variable with the same name overrides this value).
+  "vars": {
+    "BACKEND_URL": "https://saudvex.onrender.com"
   }
 }
