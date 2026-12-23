@@ -250,7 +250,7 @@ export default function VerificationStep() {
             })}
           </div>
 
-          {approved && existing.details && (
+          {existing.details && (
             <div className="kyc-review__details" style={{ marginTop: 16, marginBottom: 0 }}>
               <b>{ar ? 'البيانات المقدَّمة' : 'Details provided'}</b>
               <dl>
