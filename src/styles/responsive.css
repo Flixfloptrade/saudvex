@@ -70,12 +70,17 @@
   .account-nav__link { white-space: normal; }
 }
 
-@media (max-width: 900px) {
-  /* The header scrolls with the page on mobile so the wrapped, two-row
-     layout never consumes the viewport. */
+/* The single-row header (brand + navigation + toolbar) needs roughly 1030px to
+   fit. Below that the toolbar used to spill past the right gutter and overlap —
+   which is exactly where a phone running the browser's "desktop site" mode
+   lands, because that reports a ~980px viewport. Wrap it into two tidy rows
+   from 1080px down, matching the rest of the compact shell. */
+@media (max-width: 1080px) {
+  /* The header scrolls with the page so the wrapped, two-row layout never
+     consumes the viewport. */
   .sv-header { position: static; }
 
-  /* Two-row header: brand + actions on top, navigation beneath. */
+  /* Two-row header: brand + toolbar on top, navigation beneath. */
   .sv-header__inner {
     height: auto;
     flex-wrap: wrap;
@@ -83,14 +88,15 @@
     gap: 8px 12px;
     padding-block: 9px;
   }
-  .sv-brand { order: 1; }
-  .sv-header__actions { order: 2; gap: 2px; }
+  .sv-brand { order: 1; min-width: 0; }
+  .sv-header__actions { order: 2; gap: 2px; margin-inline-start: auto; }
 
   /* Primary navigation wraps so it always fits — never scrolls sideways. */
   .sv-nav {
     order: 3;
     flex: 1 0 100%;
     width: 100%;
+    min-width: 0;
     margin-inline-start: 0;
     gap: 4px;
     flex-wrap: wrap;
@@ -98,7 +104,9 @@
     border-top: 1px solid var(--gi-border);
   }
   .sv-nav__link { padding: 6px 10px; font-size: 0.86rem; }
+}
 
+@media (max-width: 900px) {
   .sv-topbar__inner { font-size: 0.72rem; gap: 8px; }
   .sv-topbar__hide-sm { display: none; }
 
