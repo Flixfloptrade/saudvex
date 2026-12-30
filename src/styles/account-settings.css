@@ -17,7 +17,22 @@
 .settings-card__head h3 { margin: 0; font-size: 1.15rem; }
 .settings-card__head p { margin: 4px 0 0; font-size: 0.86rem; }
 
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+/* Cards that pair inputs side by side span the full grid width so every field
+   is comfortably wide enough to read what you are typing. */
+.settings-grid > form.sv-card,
+.settings-grid > .sv-card.danger-zone { grid-column: 1 / -1; }
+
+/* Paired fields: two even columns that can shrink without overflowing, and
+   collapse to a single column on narrow screens (see responsive.css). */
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+
+/* Roomy, readable inputs inside the settings forms. */
+.settings-grid .sv-input,
+.settings-grid .sv-select {
+  min-height: 46px;
+  padding: 0.8rem 1rem;
+  font-size: 0.95rem;
+}
 
 .toggle-row {
   display: flex;

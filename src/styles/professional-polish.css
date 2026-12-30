@@ -749,8 +749,8 @@
 /* ---------- phone dial-code input ---------- */
 .phone-input__row { display: flex; gap: 8px; align-items: stretch; }
 .phone-input__dial {
-  flex: 0 0 auto; width: auto; max-width: 134px;
-  padding-inline: 10px; font-variant-numeric: tabular-nums;
+  flex: 0 0 auto; width: auto; max-width: 152px;
+  padding-inline: 12px; font-variant-numeric: tabular-nums;
 }
 .phone-input__row .sv-input { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 420px) {
