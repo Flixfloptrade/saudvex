@@ -28,7 +28,8 @@
 /* Cards that pair inputs side by side span the full grid width so every field
    is comfortably wide enough to read what you are typing. */
 .settings-grid > form.sv-card,
-.settings-grid > .sv-card.danger-zone { grid-column: 1 / -1; }
+.settings-grid > .sv-card.danger-zone,
+.settings-grid > .sv-card--span { grid-column: 1 / -1; }
 
 /* Paired fields: two even columns that can shrink without overflowing, and
    collapse to a single column on narrow screens (see responsive.css). */

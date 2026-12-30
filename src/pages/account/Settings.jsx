@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { updateProfile } from '../../lib/api.js';
-import { Check, Shield, Info, ArrowRight } from '../../components/ui/Icon.jsx';
+import { updateProfile, changePassword } from '../../lib/api.js';
+import { Check, Shield, Info, ArrowRight, Lock, Doc } from '../../components/ui/Icon.jsx';
 import { useMyVerification } from '../../lib/kyc.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import { COUNTRIES, countryName, flagEmoji } from '../../lib/countries.js';
 
 function Switch({ on, onClick, label }) {
@@ -40,6 +41,9 @@ export default function Settings() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteEmail, setDeleteEmail] = useState('');
+  const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
+  const [savingPw, setSavingPw] = useState(false);
+  const [pwError, setPwError] = useState(null);
 
   useEffect(() => {
     if (!user) return;
@@ -80,11 +84,72 @@ export default function Settings() {
     }
   };
 
+  const savePassword = async (e) => {
+    e.preventDefault();
+    if (pw.newPassword.length < 8) {
+      setPwError(ar ? 'يجب أن تكون كلمة المرور ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+      return;
+    }
+    if (pw.newPassword !== pw.confirm) {
+      setPwError(ar ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.');
+      return;
+    }
+    setSavingPw(true);
+    setPwError(null);
+    try {
+      await changePassword({ currentPassword: pw.currentPassword, newPassword: pw.newPassword });
+      push({ title: ar ? 'تم التحديث' : 'Updated', body: ar ? 'تم تغيير كلمة المرور بنجاح.' : 'Your password was changed successfully.', tone: 'ok' });
+      setPw({ currentPassword: '', newPassword: '', confirm: '' });
+    } catch (err) {
+      setPwError(err.message);
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
   const verified = !!(user?.identityProviderVerified && user?.verificationStatus === 'verified');
   const kyc = user?.kyc || { identityComplete: false, addressComplete: false };
   // Merge server flags with the server-backed submitted/approved steps.
   const stepDone = (key, serverFlag) => serverFlag || kycStore[key]?.status === 'approved';
   const deleteReady = deleteConfirm.trim().toUpperCase() === 'DELETE' && deleteEmail.trim().toLowerCase() === (user?.email || '').toLowerCase();
+
+  const pwStrength = (() => {
+    const v = pw.newPassword;
+    let s = 0;
+    if (v.length >= 8) s++;
+    if (v.length >= 12) s++;
+    if (/[0-9]/.test(v) && /[a-zA-Z]/.test(v)) s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    return Math.min(4, s);
+  })();
+  const pwStrong = pwStrength >= 4;
+  const pwStrengthLabel = pw.newPassword
+    ? (pwStrength <= 1 ? (ar ? 'ضعيفة' : 'Weak') : pwStrength <= 2 ? (ar ? 'متوسطة' : 'Fair') : pwStrong ? (ar ? 'قوية' : 'Strong') : (ar ? 'جيدة' : 'Good'))
+    : '';
+
+  const documents = [
+    {
+      id: 'custody',
+      title: ar ? 'كشف الحفظ' : 'Custody statement',
+      desc: ar ? 'ملخّص حيازاتك المحفوظة.' : 'A summary of your held holdings.',
+      badge: 'sv-badge--ok',
+      status: ar ? 'متاح' : 'Available',
+    },
+    {
+      id: 'confirmations',
+      title: ar ? 'تأكيدات الطلبات' : 'Order confirmations',
+      desc: ar ? 'تأكيد لكل طلب يتم إنشاؤه.' : 'A confirmation for each order created.',
+      badge: 'sv-badge--mute',
+      status: ar ? 'عند الطلب' : 'On order',
+    },
+    {
+      id: 'kyc',
+      title: ar ? 'إيصال التحقق' : 'KYC receipt',
+      desc: ar ? 'إيصال التحقق من الهوية.' : 'Your identity verification receipt.',
+      badge: verified ? 'sv-badge--ok' : 'sv-badge--warn',
+      status: verified ? (ar ? 'متاح' : 'Available') : (ar ? 'بانتظار التحقق' : 'Pending'),
+    },
+  ];
 
   const prefRows = [
     { key: 'priceAlerts', title: ar ? 'تنبيهات الأسعار' : 'Price alerts', desc: ar ? 'تنبيهك عند تحرّك الأسعار.' : 'Notify you when prices move.' },
@@ -240,6 +305,101 @@ export default function Settings() {
             </Link>
           </div>
         </div>
+
+        <div className="sv-card sv-card--span">
+          <div className="settings-card__head">
+            <div>
+              <h3>{t('account.documents')}</h3>
+              <p className="sv-muted">{ar ? 'مستندات وكشوف حسابك.' : 'Your account documents and statements.'}</p>
+            </div>
+          </div>
+          <div className="account-list">
+            {documents.map((d) => (
+              <div className="account-list__item" key={d.id}>
+                <div className="sv-row" style={{ gap: 14 }}>
+                  <span className="sv-avatar" aria-hidden="true"><Doc size={18} /></span>
+                  <div>
+                    <b>{d.title}</b>
+                    <div className="sv-muted" style={{ fontSize: '0.82rem' }}>{d.desc}</div>
+                  </div>
+                </div>
+                <div className="sv-row sv-row--wrap" style={{ gap: 12 }}>
+                  <span className={`sv-badge ${d.badge}`}>{d.status}</span>
+                  <button type="button" className="sv-btn sv-btn--outline sv-btn--sm" disabled title={ar ? 'غير متاح' : 'Unavailable'}>
+                    <Doc size={15} /> {ar ? 'تنزيل' : 'Download'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <form className="sv-card" onSubmit={savePassword}>
+          <div className="settings-card__head">
+            <div>
+              <h3>{t('account.security')}</h3>
+              <p className="sv-muted">{ar ? 'غيّر كلمة مرور حسابك بشكل آمن.' : 'Securely change your account password.'}</p>
+            </div>
+            <span className="sv-badge"><Lock size={13} /> {ar ? 'محمي' : 'Protected'}</span>
+          </div>
+
+          <div className="form-row">
+            <div className="sv-field">
+              <label className="sv-label">{ar ? 'كلمة المرور الحالية' : 'Current password'}</label>
+              <PasswordInput
+                ar={ar}
+                value={pw.currentPassword}
+                onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })}
+                autoComplete="current-password"
+              />
+            </div>
+            <div className="sv-field">
+              <label className="sv-label">{ar ? 'كلمة المرور الجديدة' : 'New password'}</label>
+              <PasswordInput
+                ar={ar}
+                value={pw.newPassword}
+                onChange={(e) => setPw({ ...pw, newPassword: e.target.value })}
+                autoComplete="new-password"
+              />
+              <div className="pw-strength" aria-hidden="true">
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className={`pw-strength__seg ${i < pwStrength ? 'is-on' : ''} ${i < pwStrength && pwStrong ? 'is-strong' : ''}`}
+                  />
+                ))}
+              </div>
+              {pwStrengthLabel && (
+                <span className={`sv-hint ${pwStrong ? 'sv-up' : ''}`}>
+                  {ar ? 'القوة: ' : 'Strength: '}{pwStrengthLabel}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="sv-field">
+              <label className="sv-label">{ar ? 'تأكيد كلمة المرور' : 'Confirm password'}</label>
+              <PasswordInput
+                ar={ar}
+                value={pw.confirm}
+                onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                autoComplete="new-password"
+              />
+              {pw.confirm && pw.confirm === pw.newPassword && (
+                <span className="sv-hint sv-up"><Check size={13} style={{ verticalAlign: '-2px' }} /> {ar ? 'متطابقتان' : 'Passwords match'}</span>
+              )}
+            </div>
+          </div>
+
+          {pwError && <p className="sv-error">{pwError}</p>}
+
+          <div className="sv-row" style={{ justifyContent: 'flex-end' }}>
+            <button type="submit" className="sv-btn sv-btn--primary" disabled={savingPw}>
+              {savingPw ? t('common.loading') : t('common.save')}
+            </button>
+          </div>
+        </form>
 
         <div className="sv-card danger-zone">
           <div className="settings-card__head">

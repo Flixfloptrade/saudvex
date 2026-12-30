@@ -96,7 +96,7 @@ function notifText(n, ar) {
         tone: 'warning',
         title: ar ? 'تم تغيير كلمة المرور' : 'Password changed',
         body: ar ? 'إذا لم تكن أنت، فأمّن حسابك فوراً.' : "If this wasn't you, secure your account immediately.",
-        href: '/account/settings/password',
+        href: '/account/settings',
       };
     case 'account.profile':
       return {
@@ -124,7 +124,7 @@ function notifText(n, ar) {
         tone: 'info',
         title: ar ? 'إشعار' : 'Notification',
         body: '',
-        href: '/account/notifications',
+        href: '/account/settings',
       };
   }
 }
@@ -222,7 +222,7 @@ export default function NotificationsBell() {
       <div className={`sv-notif__panel${open ? ' is-open' : ''}`} role="dialog" aria-label={t('account.notifications')}>
         <div className="sv-notif__head">
           <strong>{t('account.notifications')}</strong>
-          <Link to="/account/notifications" onClick={() => setOpen(false)} className="sv-notif__manage">
+          <Link to="/account/settings" onClick={() => setOpen(false)} className="sv-notif__manage">
             {ar ? 'إدارة' : 'Manage'}
           </Link>
         </div>

@@ -41,9 +41,6 @@ import Addresses from './pages/account/Addresses.jsx';
 import Settings from './pages/account/Settings.jsx';
 import Verification from './pages/account/Verification.jsx';
 import VerificationStep from './pages/account/VerificationStep.jsx';
-import Password from './pages/account/Password.jsx';
-import Notifications from './pages/account/Notifications.jsx';
-import Documents from './pages/account/Documents.jsx';
 import TaxStatements from './pages/account/TaxStatements.jsx';
 import Funds from './pages/account/Funds.jsx';
 import Trade from './pages/account/Trade.jsx';
@@ -129,11 +126,8 @@ export default function App() {
           <Route path="orders/:id/tracking" element={<OrderTracking />} />
           <Route path="addresses" element={<Addresses />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="settings/password" element={<Password />} />
           <Route path="verification" element={<Verification />} />
           <Route path="verification/:step" element={<VerificationStep />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="documents" element={<Documents />} />
           <Route path="tax" element={<TaxStatements />} />
           <Route path="funds" element={<Funds />} />
           <Route path="trade" element={<Trade />} />

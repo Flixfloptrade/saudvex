@@ -11,8 +11,6 @@ import {
   Bar,
   Scale,
   Shield,
-  Lock,
-  Bell,
   Doc,
   Globe,
   Trend,
@@ -77,9 +75,6 @@ export default function AccountLayout() {
       title: ar ? 'الحساب' : 'Account',
       items: [
         { to: '/account/settings', icon: Shield, label: t('account.settings') },
-        { to: '/account/settings/password', icon: Lock, label: t('account.security') },
-        { to: '/account/notifications', icon: Bell, label: t('account.notifications') },
-        { to: '/account/documents', icon: Doc, label: t('account.documents') },
         { to: '/account/tax', icon: Doc, label: t('account.tax') },
       ],
     },
