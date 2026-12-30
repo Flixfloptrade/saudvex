@@ -6,13 +6,8 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { updateProfile } from '../../lib/api.js';
 import { Check, Shield, Info, ArrowRight } from '../../components/ui/Icon.jsx';
 import { useMyVerification } from '../../lib/kyc.js';
-
-const COUNTRIES = [
-  { code: 'SA', ar: 'السعودية', en: 'Saudi Arabia' },
-  { code: 'AE', ar: 'الإمارات', en: 'United Arab Emirates' },
-  { code: 'GB', ar: 'المملكة المتحدة', en: 'United Kingdom' },
-  { code: 'US', ar: 'الولايات المتحدة', en: 'United States' },
-];
+import PhoneInput from '../../components/ui/PhoneInput.jsx';
+import { COUNTRIES, countryName, flagEmoji } from '../../lib/countries.js';
 
 function Switch({ on, onClick, label }) {
   return (
@@ -126,14 +121,17 @@ export default function Settings() {
           </div>
 
           <div className="form-row">
-            <div className="sv-field">
-              <label className="sv-label">{t('common.phone')}</label>
-              <input className="sv-input" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
-            </div>
+            <PhoneInput
+              label={t('common.phone')}
+              value={profile.phone}
+              onChange={(phone) => setProfile({ ...profile, phone })}
+              country={profile.country}
+              lang={lang}
+            />
             <div className="sv-field">
               <label className="sv-label">{t('common.country')}</label>
               <select className="sv-select" value={profile.country} onChange={(e) => setProfile({ ...profile, country: e.target.value })}>
-                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{ar ? c.ar : c.en}</option>)}
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{flagEmoji(c.code)} {countryName(c.code, lang)}</option>)}
               </select>
             </div>
           </div>

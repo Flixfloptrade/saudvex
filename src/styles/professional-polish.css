@@ -745,3 +745,16 @@
 }
 .kyc-lightbox__close:hover { background: rgba(255, 255, 255, 0.26); }
 @keyframes kyc-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- phone dial-code input ---------- */
+.phone-input__row { display: flex; gap: 8px; align-items: stretch; }
+.phone-input__dial {
+  flex: 0 0 auto; width: auto; max-width: 134px;
+  padding-inline: 10px; font-variant-numeric: tabular-nums;
+}
+.phone-input__row .sv-input { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 420px) {
+  .phone-input__row { flex-wrap: wrap; }
+  .phone-input__dial { max-width: none; flex-basis: 100%; }
+}
+

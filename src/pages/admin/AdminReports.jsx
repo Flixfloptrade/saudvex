@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
 import { getAdminReports } from '../../lib/api.js';
 import { num, usd, grams } from '../../lib/format.js';
+import { countryName, flagEmoji } from '../../lib/countries.js';
 import { Activity, Refresh } from '../../components/ui/Icon.jsx';
 import { AreaChart, BarChart, DonutChart, LineChart } from '../../components/ui/Charts.jsx';
 
@@ -12,6 +13,9 @@ const MODEL = {
   shipCostPerOrder: 18, // fulfillment cost per shipped delivery order (USD)
   custodyCostShare: 0.4, // share of the storage fee paid to the vault custodian
 };
+
+// Colour cycle for the "visitors by country" breakdown.
+const COUNTRY_TONES = ['gold', 'positive', 'silver', 'warn', 'negative', 'neutral'];
 
 const HOUR = 3600000;
 const DAY = 86400000;
@@ -228,6 +232,25 @@ export default function AdminReports() {
     const feesTotal = windowPaid.reduce((s, o) => s + (Number(o.fees) || 0), 0);
     const expenseTotal = expenses.reduce((a, b) => a + b, 0);
 
+    // Website views and the countries visitors came from.
+    const visits = data.visits || [];
+    const views = sumByBucket(buckets, visits, (v) => Date.parse(v.at), () => 1);
+    const visitsInWin = visits.filter((v) => inWin(v.at));
+    const countryCounts = new Map();
+    for (const v of visitsInWin) {
+      const key = v.country || 'XX';
+      countryCounts.set(key, (countryCounts.get(key) || 0) + 1);
+    }
+    const topCountries = [...countryCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([code, value], i) => ({
+        label: code === 'XX' ? 'Unknown' : `${flagEmoji(code)} ${countryName(code, 'en')}`,
+        value,
+        tone: COUNTRY_TONES[i % COUNTRY_TONES.length],
+      }));
+    const countriesSeen = [...countryCounts.keys()].filter((c) => c !== 'XX').length;
+
     return {
       labels,
       revenue,
@@ -235,6 +258,8 @@ export default function AdminReports() {
       silver,
       transactions,
       registrations,
+      views,
+      topCountries,
       profit,
       shipping,
       expenses,
@@ -254,6 +279,8 @@ export default function AdminReports() {
         paidOrders: windowPaid.length,
         customers: customers.length,
         net: feesTotal - expenseTotal,
+        views: visitsInWin.length,
+        countries: countriesSeen,
       },
     };
   }, [data, range]);
@@ -290,7 +317,7 @@ export default function AdminReports() {
 
       {!loaded ? (
         <div className="admin-kpis">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="admin-kpi">
               <div className="sv-skeleton" style={{ height: 12, width: '60%' }} />
               <div className="sv-skeleton" style={{ height: 26, marginTop: 12 }} />
@@ -299,6 +326,8 @@ export default function AdminReports() {
         </div>
       ) : (
         <div className="admin-kpis">
+          <Kpi label={`Website views · ${range.label}`} value={num(model.kpis.views)} />
+          <Kpi label="Countries" value={num(model.kpis.countries)} />
           <Kpi label={`Revenue · ${range.label}`} value={usd(model.kpis.revenueTotal)} />
           <Kpi label="Orders" value={num(model.kpis.orders)} />
           <Kpi label="Paid orders" value={num(model.kpis.paidOrders)} />
@@ -309,6 +338,18 @@ export default function AdminReports() {
 
       {loaded && (
         <div className="admin-grid">
+          <ChartCard title="Website views" caption="Page views of the storefront, bucketed by visit time." badge={range.label}>
+            <AreaChart labels={model.labels} series={[{ name: 'Views', values: model.views, tone: 'positive' }]} format={num} />
+          </ChartCard>
+
+          <ChartCard title="Visitors by country" caption="Where website visitors came from, top 8 in range." badge={range.label}>
+            {model.topCountries.length ? (
+              <DonutChart data={model.topCountries} format={num} />
+            ) : (
+              <p className="sv-muted sv-chart__empty">No visitor geography recorded in this range.</p>
+            )}
+          </ChartCard>
+
           <ChartCard title="Total sales revenue" caption="Paid order totals, bucketed by order date." badge={range.label}>
             <BarChart labels={model.labels} values={model.revenue} format={usd} tone="gold" />
           </ChartCard>
@@ -368,9 +409,11 @@ export default function AdminReports() {
       <div className="sv-notice">
         <Activity size={18} />
         <span>
-          Revenue, orders, metals and registrations are computed from live records. Expenses and shipping costs are
-          planning estimates (USD {MODEL.shipCostPerOrder}/shipment plus {Math.round(MODEL.custodyCostShare * 100)}% of
-          vault storage fees), and buyback payouts are not yet recorded, so withdrawals show as zero.
+          Revenue, orders, metals, registrations and website views are computed from live records. Visitor country is
+          resolved from the edge location lookup (Cloudflare), so a small share may show as Unknown. Expenses and
+          shipping costs are planning estimates (USD {MODEL.shipCostPerOrder}/shipment plus{' '}
+          {Math.round(MODEL.custodyCostShare * 100)}% of vault storage fees), and buyback payouts are not yet recorded,
+          so withdrawals show as zero.
         </span>
       </div>
     </div>

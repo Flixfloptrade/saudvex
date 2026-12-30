@@ -67,6 +67,12 @@ export async function getProducts(metal) {
   }
 }
 
+// Fire-and-forget analytics beacon. The visitor's country is resolved
+// server-side from the edge header, so nothing sensitive is sent from here.
+export async function recordVisit(path) {
+  return request('/visit', { method: 'POST', body: { path } });
+}
+
 export async function getHealth() {
   return request('/health');
 }
