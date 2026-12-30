@@ -64,6 +64,7 @@ export default function AccountLayout() {
       items: [
         { to: '/account', end: true, icon: Grid, label: t('account.overview') },
         { to: '/account/vault', icon: Vault, label: t('account.vault') },
+        { to: '/account/funds', icon: Wallet, label: t('account.funds') },
         { to: '/account/metals', icon: Coin, label: t('account.metals') },
         { to: '/account/transactions', icon: Activity, label: t('account.transactions') },
         { to: '/account/orders', icon: Bar, label: t('account.orders') },
@@ -79,7 +80,6 @@ export default function AccountLayout() {
     {
       title: ar ? 'المزيد' : 'More',
       items: [
-        { to: '/account/funds', icon: Wallet, label: t('account.funds') },
         { to: '/account/trade', icon: Scale, label: t('account.trade') },
         { to: '/account/explore', icon: Trend, label: t('account.explore') },
         { to: '/account/customer-care', icon: Headset, label: t('account.care') },
