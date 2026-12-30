@@ -95,8 +95,14 @@ export default function Settings() {
     });
   }, [user]);
 
-  // Load the full city list for the selected country (served from a day-long
-  // server cache), so the city field can offer searchable options.
+  // True when the chosen region is one we recognise for the country — only then
+  // can the city list be narrowed to it.
+  const stateInList = states.some((s) => s.name === addr.state);
+  const cityStateParam = stateInList ? addr.state : '';
+
+  // Load the city list for the selected country — narrowed to the chosen region
+  // once one is picked, otherwise the whole country so no customer is blocked.
+  // Served from a day-long server cache.
   useEffect(() => {
     if (!profile.country) {
       setCities([]);
@@ -104,12 +110,12 @@ export default function Settings() {
     }
     let cancelled = false;
     setCitiesLoading(true);
-    getCities(profile.country)
+    getCities(profile.country, cityStateParam)
       .then((list) => { if (!cancelled) setCities(list); })
       .catch(() => { if (!cancelled) setCities([]); })
       .finally(() => { if (!cancelled) setCitiesLoading(false); });
     return () => { cancelled = true; };
-  }, [profile.country]);
+  }, [profile.country, cityStateParam]);
 
   // Load the region/state list for the selected country. The same response
   // tells us whether postal verification is offered for it — when it is not,
@@ -178,10 +184,13 @@ export default function Settings() {
   // require them to match before the profile can be saved.
   const phoneMismatch = Boolean(profile.phone) && dialFromPhone(profile.phone) !== dialFor(profile.country);
 
-  // Region/state handling for the delivery address. `stateInList` is true when
-  // the chosen region is one we recognise for the country.
-  const stateInList = states.some((s) => s.name === addr.state);
+  // Region/state handling for the delivery address.
   const stateCustomMode = stateCustom || (Boolean(addr.state) && !stateInList && !statesLoading);
+  // Nudge the customer to pick a region first so the city list can be narrowed;
+  // the full country list is still offered as a fallback.
+  const cityPlaceholder = stateInList
+    ? (ar ? 'ابحث عن مدينة في هذه المنطقة' : 'Search a city in this region')
+    : (states.length ? (ar ? 'اختر المنطقة لتضييق المدن' : 'Select a region to narrow cities') : (ar ? 'ابحث عن مدينة' : 'Search a city'));
   const addrAny = Boolean(addr.line1.trim() || addr.city.trim() || addr.state.trim() || addr.postal.trim());
   // For countries the postal provider does not cover, the region is the way we
   // verify the address: a recognised region clears it. If the country has no
@@ -427,18 +436,6 @@ export default function Settings() {
 
           <div className="form-row">
             <div className="sv-field">
-              <label className="sv-label" htmlFor="addr-city">{ar ? 'المدينة' : 'City'}</label>
-              <CityCombobox
-                id="addr-city"
-                value={addr.city}
-                onChange={(city) => setAddr({ ...addr, city })}
-                cities={cities}
-                loading={citiesLoading}
-                lang={lang}
-                placeholder={ar ? 'ابحث عن مدينة' : 'Search a city'}
-              />
-            </div>
-            <div className="sv-field">
               <label className="sv-label" htmlFor="addr-state">{ar ? 'المنطقة / الولاية' : 'Region / State'}</label>
               {stateCustomMode ? (
                 <>
@@ -453,7 +450,7 @@ export default function Settings() {
                   <button
                     type="button"
                     className="sv-combo__back"
-                    onClick={() => { setStateCustom(false); setAddr({ ...addr, state: '' }); }}
+                    onClick={() => { setStateCustom(false); setAddr({ ...addr, state: '', city: '' }); }}
                   >
                     {ar ? 'اختر من القائمة' : 'Choose from list'}
                   </button>
@@ -465,8 +462,8 @@ export default function Settings() {
                   value={addr.state}
                   onChange={(e) => {
                     const v = e.target.value;
-                    if (v === '__other__') { setStateCustom(true); setAddr({ ...addr, state: '' }); }
-                    else setAddr({ ...addr, state: v });
+                    if (v === '__other__') { setStateCustom(true); setAddr({ ...addr, state: '', city: '' }); }
+                    else if (v !== addr.state) setAddr({ ...addr, state: v, city: '' });
                   }}
                   autoComplete="address-level1"
                 >
@@ -475,6 +472,18 @@ export default function Settings() {
                   <option value="__other__">{ar ? 'أخرى — اكتب منطقتك' : 'Other — type your region'}</option>
                 </select>
               )}
+            </div>
+            <div className="sv-field">
+              <label className="sv-label" htmlFor="addr-city">{ar ? 'المدينة' : 'City'}</label>
+              <CityCombobox
+                id="addr-city"
+                value={addr.city}
+                onChange={(city) => setAddr({ ...addr, city })}
+                cities={cities}
+                loading={citiesLoading}
+                lang={lang}
+                placeholder={cityPlaceholder}
+              />
             </div>
           </div>
 

@@ -79,9 +79,12 @@ export async function getHealth() {
 
 // Cities for a country (for the searchable city field) and postal-code
 // validation. Both are proxied through the API server to two free key-less
-// providers; see the /api/geo routes in lib/app.js.
-export async function getCities(country) {
-  const res = await request(`/geo/cities?country=${encodeURIComponent(country)}`);
+// providers; see the /api/geo routes in lib/app.js. Pass a `state` to narrow
+// the list to a single region.
+export async function getCities(country, state) {
+  const qs = new URLSearchParams({ country });
+  if (state) qs.set('state', state);
+  const res = await request(`/geo/cities?${qs.toString()}`);
   return res?.cities || [];
 }
 
