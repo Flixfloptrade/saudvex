@@ -215,7 +215,6 @@ const DICT = {
   'account.metals': { en: 'My metals', ar: 'معادني' },
   'account.transactions': { en: 'Transactions', ar: 'الحركات' },
   'account.orders': { en: 'Orders', ar: 'الطلبات' },
-  'account.addresses': { en: 'Addresses', ar: 'العناوين' },
   'account.settings': { en: 'Settings', ar: 'الإعدادات' },
   'account.security': { en: 'Password', ar: 'كلمة المرور' },
   'account.notifications': { en: 'Notifications', ar: 'الإشعارات' },

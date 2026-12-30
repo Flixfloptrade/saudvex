@@ -37,7 +37,6 @@ import Transactions from './pages/account/Transactions.jsx';
 import Orders from './pages/account/Orders.jsx';
 import OrderDetail from './pages/account/OrderDetail.jsx';
 import OrderTracking from './pages/account/OrderTracking.jsx';
-import Addresses from './pages/account/Addresses.jsx';
 import Settings from './pages/account/Settings.jsx';
 import Verification from './pages/account/Verification.jsx';
 import VerificationStep from './pages/account/VerificationStep.jsx';
@@ -124,7 +123,6 @@ export default function App() {
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<OrderDetail />} />
           <Route path="orders/:id/tracking" element={<OrderTracking />} />
-          <Route path="addresses" element={<Addresses />} />
           <Route path="settings" element={<Settings />} />
           <Route path="verification" element={<Verification />} />
           <Route path="verification/:step" element={<VerificationStep />} />

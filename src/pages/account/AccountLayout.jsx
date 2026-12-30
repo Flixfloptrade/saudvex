@@ -12,7 +12,6 @@ import {
   Scale,
   Shield,
   Doc,
-  Globe,
   Trend,
   Headset,
   Wallet,
@@ -68,7 +67,6 @@ export default function AccountLayout() {
         { to: '/account/metals', icon: Coin, label: t('account.metals') },
         { to: '/account/transactions', icon: Activity, label: t('account.transactions') },
         { to: '/account/orders', icon: Bar, label: t('account.orders') },
-        { to: '/account/addresses', icon: Globe, label: t('account.addresses') },
       ],
     },
     {

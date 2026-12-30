@@ -8,7 +8,16 @@ import { Check, Shield, Info, ArrowRight, Lock, Doc } from '../../components/ui/
 import { useMyVerification } from '../../lib/kyc.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
 import PasswordInput from '../../components/ui/PasswordInput.jsx';
-import { COUNTRIES, countryName, flagEmoji } from '../../lib/countries.js';
+import { COUNTRIES, countryName, flagEmoji, dialFor, DIAL_CODES } from '../../lib/countries.js';
+
+// The dialling code embedded in a stored phone value ("+966 51234567" → "966").
+// The longest matching dial wins so "+971 …" is not read as "+9".
+function dialFromPhone(value) {
+  const raw = String(value || '');
+  if (!raw.startsWith('+')) return '';
+  const digits = raw.slice(1).replace(/\D/g, '');
+  return DIAL_CODES.filter((d) => digits.startsWith(d)).sort((a, b) => b.length - a.length)[0] || '';
+}
 
 function Switch({ on, onClick, label }) {
   return (
@@ -38,6 +47,11 @@ export default function Settings() {
     checkoutPreference: user?.checkoutPreference || 'vault',
   });
   const [prefs, setPrefs] = useState(user?.notificationPrefs || { priceAlerts: true, orderUpdates: true, marketing: false });
+  const [addr, setAddr] = useState({
+    line1: user?.savedAddress?.line1 || '',
+    city: user?.savedAddress?.city || '',
+    postal: user?.savedAddress?.postal || '',
+  });
   const [savingProfile, setSavingProfile] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteEmail, setDeleteEmail] = useState('');
@@ -55,14 +69,42 @@ export default function Settings() {
       checkoutPreference: user.checkoutPreference || 'vault',
     });
     setPrefs(user.notificationPrefs || { priceAlerts: true, orderUpdates: true, marketing: false });
+    setAddr({
+      line1: user.savedAddress?.line1 || '',
+      city: user.savedAddress?.city || '',
+      postal: user.savedAddress?.postal || '',
+    });
   }, [user]);
+
+  // The stored phone carries its own country code. When the customer picks a
+  // country that dials differently, the two are out of sync — surface a note and
+  // require them to match before the profile can be saved.
+  const phoneMismatch = Boolean(profile.phone) && dialFromPhone(profile.phone) !== dialFor(profile.country);
 
   const saveProfile = async (e) => {
     e.preventDefault();
+    if (phoneMismatch) {
+      push({
+        title: t('common.notAvailable'),
+        body: ar
+          ? 'يجب أن يتطابق رمز هاتف الدولة مع الدولة المختارة للحفظ.'
+          : 'Your phone country code must match the selected country before saving.',
+        tone: 'danger',
+      });
+      return;
+    }
     setSavingProfile(true);
     try {
-      const res = await updateProfile({ ...profile });
-      updateUser(res?.user || { ...profile });
+      // The delivery address lives on the profile; only send it when there is
+      // something to store (or one already exists) so we never overwrite a
+      // checkout address with an empty object.
+      const patch = { ...profile };
+      const hasAddress = Boolean(addr.line1.trim() || addr.city.trim() || addr.postal.trim());
+      if (hasAddress || user?.savedAddress) {
+        patch.savedAddress = { ...addr, country: profile.country };
+      }
+      const res = await updateProfile(patch);
+      updateUser(res?.user || patch);
       push({ title: ar ? 'تم الحفظ' : 'Saved', body: ar ? 'تم تحديث ملفك الشخصي.' : 'Your profile was updated.', tone: 'ok' });
     } catch (err) {
       push({ title: t('common.notAvailable'), body: err.message, tone: 'danger' });
@@ -203,6 +245,14 @@ export default function Settings() {
             </div>
           </div>
 
+          {phoneMismatch && (
+            <p className="sv-error" role="alert">
+              {ar
+                ? 'رمز هاتف الدولة لا يطابق الدولة المختارة — يجب أن يتطابقا للحفظ.'
+                : 'The phone country code does not match the selected country — they must match to save.'}
+            </p>
+          )}
+
           <div className="form-row">
             <div className="sv-field">
               <label className="sv-label">{ar ? 'اللغة' : 'Language'}</label>
@@ -220,8 +270,42 @@ export default function Settings() {
             </div>
           </div>
 
+          <div className="settings-subhead">{ar ? 'عنوان التوصيل' : 'Delivery address'}</div>
+
+          <div className="sv-field">
+            <label className="sv-label">{ar ? 'العنوان' : 'Address line'}</label>
+            <input
+              className="sv-input"
+              value={addr.line1}
+              onChange={(e) => setAddr({ ...addr, line1: e.target.value })}
+              placeholder={ar ? 'الشارع، المبنى' : 'Street, building'}
+              autoComplete="address-line1"
+            />
+          </div>
+
+          <div className="form-row">
+            <div className="sv-field">
+              <label className="sv-label">{ar ? 'المدينة' : 'City'}</label>
+              <input
+                className="sv-input"
+                value={addr.city}
+                onChange={(e) => setAddr({ ...addr, city: e.target.value })}
+                autoComplete="address-level2"
+              />
+            </div>
+            <div className="sv-field">
+              <label className="sv-label">{ar ? 'الرمز البريدي' : 'Postal code'}</label>
+              <input
+                className="sv-input"
+                value={addr.postal}
+                onChange={(e) => setAddr({ ...addr, postal: e.target.value })}
+                autoComplete="postal-code"
+              />
+            </div>
+          </div>
+
           <div className="sv-row" style={{ justifyContent: 'flex-end' }}>
-            <button type="submit" className="sv-btn sv-btn--primary" disabled={savingProfile}>
+            <button type="submit" className="sv-btn sv-btn--primary" disabled={savingProfile || phoneMismatch}>
               {savingProfile ? t('common.loading') : t('common.save')}
             </button>
           </div>

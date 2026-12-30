@@ -35,6 +35,19 @@
    collapse to a single column on narrow screens (see responsive.css). */
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 
+/* Caption that separates grouped field sets (e.g. the delivery address) within
+   a single settings card. */
+.settings-subhead {
+  margin: 0 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gi-border);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gi-text-mute);
+}
+
 /* Roomy, readable inputs inside the settings forms. */
 .settings-grid .sv-input,
 .settings-grid .sv-select {
