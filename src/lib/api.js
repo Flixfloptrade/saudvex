@@ -77,6 +77,18 @@ export async function getHealth() {
   return request('/health');
 }
 
+// Cities for a country (for the searchable city field) and postal-code
+// validation. Both are proxied through the API server to two free key-less
+// providers; see the /api/geo routes in lib/app.js.
+export async function getCities(country) {
+  const res = await request(`/geo/cities?country=${encodeURIComponent(country)}`);
+  return res?.cities || [];
+}
+
+export async function verifyPostal(country, postal) {
+  return request(`/geo/postal?country=${encodeURIComponent(country)}&postal=${encodeURIComponent(postal)}`);
+}
+
 export async function postQuote(items, method, vaultPlan) {
   return request('/quote', { method: 'POST', body: { items, method, vaultPlan } });
 }

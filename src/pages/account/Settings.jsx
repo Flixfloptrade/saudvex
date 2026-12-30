@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { updateProfile, changePassword } from '../../lib/api.js';
+import { updateProfile, changePassword, getCities, verifyPostal } from '../../lib/api.js';
 import { Check, Shield, Info, ArrowRight, Lock, Doc } from '../../components/ui/Icon.jsx';
 import { useMyVerification } from '../../lib/kyc.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
 import PasswordInput from '../../components/ui/PasswordInput.jsx';
+import CityCombobox from '../../components/ui/CityCombobox.jsx';
 import { COUNTRIES, countryName, flagEmoji, dialFor, DIAL_CODES } from '../../lib/countries.js';
 
 // The dialling code embedded in a stored phone value ("+966 51234567" → "966").
@@ -17,6 +18,15 @@ function dialFromPhone(value) {
   if (!raw.startsWith('+')) return '';
   const digits = raw.slice(1).replace(/\D/g, '');
   return DIAL_CODES.filter((d) => digits.startsWith(d)).sort((a, b) => b.length - a.length)[0] || '';
+}
+
+// Loose, accent-insensitive comparison used to check whether a validated postal
+// code actually belongs to the city the customer picked.
+function sameCity(a, b) {
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const x = norm(a);
+  const y = norm(b);
+  return Boolean(x && y) && (x.includes(y) || y.includes(x));
 }
 
 function Switch({ on, onClick, label }) {
@@ -58,6 +68,9 @@ export default function Settings() {
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [savingPw, setSavingPw] = useState(false);
   const [pwError, setPwError] = useState(null);
+  const [cities, setCities] = useState([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [postalCheck, setPostalCheck] = useState(null); // null | { state }
 
   useEffect(() => {
     if (!user) return;
@@ -76,10 +89,70 @@ export default function Settings() {
     });
   }, [user]);
 
+  // Load the full city list for the selected country (served from a day-long
+  // server cache), so the city field can offer searchable options.
+  useEffect(() => {
+    if (!profile.country) {
+      setCities([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setCitiesLoading(true);
+    getCities(profile.country)
+      .then((list) => { if (!cancelled) setCities(list); })
+      .catch(() => { if (!cancelled) setCities([]); })
+      .finally(() => { if (!cancelled) setCitiesLoading(false); });
+    return () => { cancelled = true; };
+  }, [profile.country]);
+
+  // Verify the postal code once a city has been chosen and a code entered.
+  // Debounced so we check the finished value rather than every keystroke.
+  useEffect(() => {
+    const postal = addr.postal.trim();
+    const city = addr.city.trim();
+    if (!postal || !city) {
+      setPostalCheck(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const wait = setTimeout(() => {
+      setPostalCheck({ state: 'checking' });
+      verifyPostal(profile.country, postal)
+        .then((res) => {
+          if (cancelled) return;
+          if (!res?.available) return setPostalCheck({ state: 'unavailable' });
+          if (res.valid === false) return setPostalCheck({ state: 'invalid' });
+          if (res.valid !== true) return setPostalCheck({ state: 'unverified' });
+          const matches = (res.places || []).some((p) => sameCity(p.name, city));
+          setPostalCheck({ state: matches ? 'valid' : 'mismatch' });
+        })
+        .catch(() => { if (!cancelled) setPostalCheck({ state: 'unverified' }); });
+    }, 600);
+    return () => { cancelled = true; clearTimeout(wait); };
+  }, [addr.postal, addr.city, profile.country]);
+
   // The stored phone carries its own country code. When the customer picks a
   // country that dials differently, the two are out of sync — surface a note and
   // require them to match before the profile can be saved.
   const phoneMismatch = Boolean(profile.phone) && dialFromPhone(profile.phone) !== dialFor(profile.country);
+
+  const postalNote = (() => {
+    if (!postalCheck) return null;
+    switch (postalCheck.state) {
+      case 'checking':
+        return { tone: 'muted', text: ar ? 'جارٍ التحقق من الرمز البريدي…' : 'Verifying postal code…' };
+      case 'valid':
+        return { tone: 'ok', text: ar ? 'تم التحقق من الرمز البريدي.' : 'Postal code verified.' };
+      case 'mismatch':
+        return { tone: 'warn', text: ar ? 'الرمز البريدي صالح لكنه لا يخصّ المدينة المختارة.' : 'Postal code is valid but does not belong to the selected city.' };
+      case 'invalid':
+        return { tone: 'danger', text: ar ? 'لم يتم العثور على هذا الرمز البريدي في هذه الدولة.' : 'Postal code not found for this country.' };
+      case 'unavailable':
+        return { tone: 'muted', text: ar ? 'التحقق من الرمز البريدي غير متاح لهذه الدولة.' : 'Postal verification is not available for this country.' };
+      default:
+        return { tone: 'muted', text: ar ? 'تعذّر التحقق من الرمز البريدي حالياً.' : 'Postal code could not be verified right now.' };
+    }
+  })();
 
   const saveProfile = async (e) => {
     e.preventDefault();
@@ -285,17 +358,21 @@ export default function Settings() {
 
           <div className="form-row">
             <div className="sv-field">
-              <label className="sv-label">{ar ? 'المدينة' : 'City'}</label>
-              <input
-                className="sv-input"
+              <label className="sv-label" htmlFor="addr-city">{ar ? 'المدينة' : 'City'}</label>
+              <CityCombobox
+                id="addr-city"
                 value={addr.city}
-                onChange={(e) => setAddr({ ...addr, city: e.target.value })}
-                autoComplete="address-level2"
+                onChange={(city) => setAddr({ ...addr, city })}
+                cities={cities}
+                loading={citiesLoading}
+                lang={lang}
+                placeholder={ar ? 'ابحث عن مدينة' : 'Search a city'}
               />
             </div>
             <div className="sv-field">
-              <label className="sv-label">{ar ? 'الرمز البريدي' : 'Postal code'}</label>
+              <label className="sv-label" htmlFor="addr-postal">{ar ? 'الرمز البريدي' : 'Postal code'}</label>
               <input
+                id="addr-postal"
                 className="sv-input"
                 value={addr.postal}
                 onChange={(e) => setAddr({ ...addr, postal: e.target.value })}
@@ -303,6 +380,10 @@ export default function Settings() {
               />
             </div>
           </div>
+
+          {postalNote && (
+            <p className={`postal-note postal-note--${postalNote.tone}`} role="status">{postalNote.text}</p>
+          )}
 
           <div className="sv-row" style={{ justifyContent: 'flex-end' }}>
             <button type="submit" className="sv-btn sv-btn--primary" disabled={savingProfile || phoneMismatch}>

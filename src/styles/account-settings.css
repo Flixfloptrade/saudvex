@@ -35,6 +35,46 @@
    collapse to a single column on narrow screens (see responsive.css). */
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 
+/* ---------- Searchable city combobox ---------- */
+.sv-combo { position: relative; }
+.sv-combo__menu {
+  position: absolute;
+  z-index: 40;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--gi-border);
+  border-radius: 12px;
+  background: var(--gi-panel);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.35);
+}
+.sv-combo__option {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  color: var(--gi-text);
+  cursor: pointer;
+}
+.sv-combo__option.is-active,
+.sv-combo__option:hover {
+  background: color-mix(in srgb, var(--gold-400) 18%, transparent);
+  color: var(--gi-gold-strong);
+}
+
+/* ---------- Postal-code verification note ---------- */
+.postal-note {
+  margin: 2px 0 14px;
+  font-size: 0.8rem;
+}
+.postal-note--muted { color: var(--gi-text-mute); }
+.postal-note--ok { color: var(--positive); }
+.postal-note--warn { color: var(--warn); }
+.postal-note--danger { color: var(--negative); }
+
 /* Caption that separates grouped field sets (e.g. the delivery address) within
    a single settings card. */
 .settings-subhead {
