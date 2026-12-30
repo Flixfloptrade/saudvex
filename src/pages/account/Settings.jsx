@@ -111,13 +111,15 @@ export default function Settings() {
             </div>
           </div>
 
-          <div className="sv-field">
-            <label className="sv-label">{t('common.fullName')}</label>
-            <input className="sv-input" value={profile.fullName} onChange={(e) => setProfile({ ...profile, fullName: e.target.value })} />
-          </div>
-          <div className="sv-field">
-            <label className="sv-label">{t('common.email')}</label>
-            <input className="sv-input" value={user?.email || ''} readOnly disabled />
+          <div className="form-row">
+            <div className="sv-field">
+              <label className="sv-label">{t('common.fullName')}</label>
+              <input className="sv-input" value={profile.fullName} onChange={(e) => setProfile({ ...profile, fullName: e.target.value })} />
+            </div>
+            <div className="sv-field">
+              <label className="sv-label">{t('common.email')}</label>
+              <input className="sv-input" value={user?.email || ''} readOnly disabled />
+            </div>
           </div>
 
           <div className="form-row">
