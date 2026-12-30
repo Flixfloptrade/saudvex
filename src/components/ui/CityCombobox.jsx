@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 // A searchable city field. The country's full city list is filtered as the
 // customer types, with the matches shown in a dropdown that can be driven by
-// mouse or keyboard. A value that is not in the list can still be typed, so it
-// degrades gracefully if a town is missing from the dataset. Only the visible
+// mouse or keyboard. An "Other — type your city" option is always pinned to the
+// bottom of the list: picking it switches the field into free-text entry so a
+// town that is missing from the dataset can still be entered, and a "choose from
+// list" link switches back — so no customer is ever blocked. Only the visible
 // matches are rendered, keeping countries with tens of thousands of cities fast.
 const MAX_VISIBLE = 50;
 
@@ -24,10 +26,13 @@ export default function CityCombobox({
   lang = 'en-US',
   autoComplete = 'address-level2',
 }) {
+  const ar = lang === 'ar-SA';
   const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState(false); // free-text "Other" mode
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
   const wrapRef = useRef(null);
+  const inputRef = useRef(null);
   const activeRef = useRef(null);
 
   const q = normalize(query);
@@ -62,7 +67,22 @@ export default function CityCombobox({
     setActive(-1);
   };
 
+  const enterCustom = () => {
+    setCustom(true);
+    setOpen(false);
+    setQuery('');
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const backToList = () => {
+    setCustom(false);
+    setQuery('');
+    setOpen(true);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
   const onKeyDown = (e) => {
+    if (custom) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
@@ -80,50 +100,73 @@ export default function CityCombobox({
     }
   };
 
-  const hint = loading ? (lang === 'ar-SA' ? 'جارٍ تحميل المدن…' : 'Loading cities…') : placeholder;
+  const labels = {
+    others: ar ? 'أخرى — اكتب مدينتك' : 'Other — type your city',
+    back: ar ? 'اختر من القائمة' : 'Choose from list',
+    empty: ar ? 'لا توجد مدينة مطابقة' : 'No matching city',
+  };
+  const hint = loading ? (ar ? 'جارٍ تحميل المدن…' : 'Loading cities…') : placeholder;
 
   return (
     <div className="sv-combo" ref={wrapRef}>
       <input
         id={id}
+        ref={inputRef}
         className="sv-input"
         type="text"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={`${id}-listbox`}
-        aria-autocomplete="list"
+        role={custom ? 'textbox' : 'combobox'}
+        aria-expanded={custom ? undefined : open}
+        aria-controls={custom ? undefined : `${id}-listbox`}
+        aria-autocomplete={custom ? undefined : 'list'}
         aria-busy={loading}
         autoComplete={autoComplete}
         value={value}
-        placeholder={hint}
+        placeholder={custom ? (ar ? 'اكتب مدينتك' : 'Type your city') : hint}
         onChange={(e) => {
           onChange(e.target.value);
+          if (custom) return;
           setQuery(e.target.value);
           setOpen(true);
           setActive(-1);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => { if (!custom) setOpen(true); }}
         onKeyDown={onKeyDown}
       />
-      {open && matches.length > 0 && (
-        <ul className="sv-combo__menu" id={`${id}-listbox`} role="listbox">
-          {matches.map((city, i) => (
-            <li
-              key={city}
-              ref={i === active ? activeRef : null}
-              role="option"
-              aria-selected={i === active}
-              className={`sv-combo__option${i === active ? ' is-active' : ''}`}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                commit(city);
-              }}
-              onMouseEnter={() => setActive(i)}
-            >
-              {city}
-            </li>
-          ))}
-        </ul>
+
+      {custom && (
+        <button type="button" className="sv-combo__back" onClick={backToList}>
+          {labels.back}
+        </button>
+      )}
+
+      {open && !custom && (
+        <div className="sv-combo__menu">
+          {matches.length > 0 ? (
+            <ul className="sv-combo__list" id={`${id}-listbox`} role="listbox">
+              {matches.map((city, i) => (
+                <li
+                  key={city}
+                  ref={i === active ? activeRef : null}
+                  role="option"
+                  aria-selected={i === active}
+                  className={`sv-combo__option${i === active ? ' is-active' : ''}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    commit(city);
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                >
+                  {city}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="sv-combo__empty">{labels.empty}</p>
+          )}
+          <button type="button" className="sv-combo__more" onClick={enterCustom}>
+            {labels.others}
+          </button>
+        </div>
       )}
     </div>
   );
