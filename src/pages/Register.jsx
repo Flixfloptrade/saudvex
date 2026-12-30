@@ -4,6 +4,7 @@ import { useI18n } from '../context/LanguageContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usd } from '../lib/format.js';
 import PasswordInput from '../components/ui/PasswordInput.jsx';
+import { COUNTRIES, countryName, flagEmoji } from '../lib/countries.js';
 import { Vault, Truck, Globe, Scale, Check } from '../components/ui/Icon.jsx';
 
 export default function Register() {
@@ -12,7 +13,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', custody: 'vault' });
+  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', country: 'SA', custody: 'vault' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ar = lang === 'ar-SA';
@@ -32,7 +33,7 @@ export default function Register() {
     }
     setBusy(true);
     try {
-      await signup({ fullName: form.fullName, email: form.email, password: form.password, locale: lang });
+      await signup({ fullName: form.fullName, email: form.email, password: form.password, country: form.country, locale: lang });
       // Return to where the customer came from (e.g. the support chat), else the dashboard.
       const redirect = params.get('redirect');
       const safe = redirect && redirect.startsWith('/') && !redirect.startsWith('//');
@@ -83,6 +84,22 @@ export default function Register() {
                     value={form.email}
                     onChange={(e) => set({ email: e.target.value })}
                   />
+                </div>
+
+                <div className="sv-field">
+                  <label className="sv-label" htmlFor="reg-country">{t('common.country')}</label>
+                  <select
+                    id="reg-country"
+                    className="sv-select"
+                    value={form.country}
+                    onChange={(e) => set({ country: e.target.value })}
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {flagEmoji(c.code)} {countryName(c.code, lang)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="sv-field">
