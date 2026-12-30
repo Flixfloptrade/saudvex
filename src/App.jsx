@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 import Layout from './components/layout/Layout.jsx';
 
@@ -34,7 +34,6 @@ import Dashboard from './pages/account/Dashboard.jsx';
 import Metals from './pages/account/Metals.jsx';
 import Vault from './pages/account/Vault.jsx';
 import Transactions from './pages/account/Transactions.jsx';
-import Orders from './pages/account/Orders.jsx';
 import OrderDetail from './pages/account/OrderDetail.jsx';
 import OrderTracking from './pages/account/OrderTracking.jsx';
 import Settings from './pages/account/Settings.jsx';
@@ -120,7 +119,8 @@ export default function App() {
           <Route path="metals" element={<Metals />} />
           <Route path="vault" element={<Vault />} />
           <Route path="transactions" element={<Transactions />} />
-          <Route path="orders" element={<Orders />} />
+          {/* Orders now live inside Transactions as a selectable tab. */}
+          <Route path="orders" element={<Navigate to="/account/transactions?tab=orders" replace />} />
           <Route path="orders/:id" element={<OrderDetail />} />
           <Route path="orders/:id/tracking" element={<OrderTracking />} />
           <Route path="settings" element={<Settings />} />

@@ -8,7 +8,6 @@ import {
   Grid,
   Coin,
   Activity,
-  Bar,
   Scale,
   Shield,
   Doc,
@@ -67,7 +66,6 @@ export default function AccountLayout() {
         { to: '/account/funds', icon: Wallet, label: t('account.funds') },
         { to: '/account/metals', icon: Coin, label: t('account.metals') },
         { to: '/account/transactions', icon: Activity, label: t('account.transactions') },
-        { to: '/account/orders', icon: Bar, label: t('account.orders') },
       ],
     },
     {
