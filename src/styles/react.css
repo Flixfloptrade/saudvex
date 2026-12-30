@@ -45,6 +45,27 @@
   gap: 18px;
 }
 
+/* ---------- Scroll progress bar ---------- */
+.sv-scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  z-index: 90;
+  pointer-events: none;
+}
+.sv-scroll-progress__bar {
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--gold-400), var(--gi-gold-strong));
+  transition: transform 0.1s linear;
+}
+[dir='rtl'] .sv-scroll-progress__bar { transform-origin: 100% 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .sv-scroll-progress__bar { transition: none; }
+}
+
 .sv-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .sv-brand__mark {
   width: 36px; height: 36px;

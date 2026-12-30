@@ -2,14 +2,15 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../context/LanguageContext.jsx';
 import { useProducts } from '../hooks/useProducts.js';
 import { usePrices } from '../hooks/usePrices.js';
+import { useScrollReveal } from '../hooks/useScrollReveal.js';
 import { usd, pct } from '../lib/format.js';
 import ProductCard from '../components/ProductCard.jsx';
 import { IMAGE_LIBRARY } from '../../data/catalog.js';
 import { Shield, Vault, Truck, Globe, Scale, Bolt, Check, ArrowRight, Trend } from '../components/ui/Icon.jsx';
 
-function Feature({ icon: Ico, title, body }) {
+function Feature({ icon: Ico, title, body, delay = 0 }) {
   return (
-    <div className="sv-card sv-card--hover sv-feature">
+    <div className="sv-card sv-card--hover sv-feature" data-reveal style={{ '--reveal-delay': `${delay}ms` }}>
       <div className="sv-feature__icon"><Ico size={22} /></div>
       <h3>{title}</h3>
       <p>{body}</p>
@@ -21,6 +22,7 @@ export default function Home() {
   const { t, lang } = useI18n();
   const { products } = useProducts();
   const { prices } = usePrices(5000);
+  useScrollReveal();
 
   const featured = products.slice(0, 4);
   const goldPrice = prices?.metals?.XAU;
@@ -32,7 +34,7 @@ export default function Home() {
       <section className="sv-hero">
         <div className="sv-container sv-container--wide">
           <div className="sv-hero__grid">
-            <div>
+            <div data-reveal>
               <span className="sv-eyebrow">{t('home.hero.eyebrow')}</span>
               <h1 className="sv-hero__title">
                 {t('home.hero.title.1')} <em>{t('home.hero.title.2')}</em> {t('home.hero.title.3')}
@@ -50,7 +52,7 @@ export default function Home() {
                 <div className="sv-hero__stat"><b>AR · EN</b><span>{t('home.stat.support')}</span></div>
               </div>
             </div>
-            <div className="sv-hero__media">
+            <div className="sv-hero__media" data-reveal style={{ '--reveal-delay': '140ms' }}>
               <img src={IMAGE_LIBRARY.hero} alt="" />
               {goldPrice && (
                 <div className="sv-hero__float">
@@ -67,7 +69,7 @@ export default function Home() {
       </section>
 
       {/* Trust strip */}
-      <div className="sv-trust">
+      <div className="sv-trust" data-reveal>
         <span className="sv-trust__item"><Shield size={17} /> {t('home.trust.insured')}</span>
         <span className="sv-trust__item"><Bolt size={17} /> {t('home.trust.server')}</span>
         <span className="sv-trust__item"><Globe size={17} /> {t('home.trust.bilingual')}</span>
@@ -77,7 +79,7 @@ export default function Home() {
       {/* Metals */}
       <section className="sv-section">
         <div className="sv-container sv-container--wide">
-          <div className="sv-center" style={{ marginBottom: 32 }}>
+          <div className="sv-center" style={{ marginBottom: 32 }} data-reveal>
             <span className="sv-eyebrow">{t('nav.shop')}</span>
             <h2>{t('home.metals.title')}</h2>
             <p className="sv-lead" style={{ marginInline: 'auto' }}>{t('home.metals.lead')}</p>
@@ -86,8 +88,8 @@ export default function Home() {
             {[
               { metal: 'gold', sym: 'Au', price: goldPrice, name: { en: 'Gold', ar: 'الذهب' }, code: 'XAU' },
               { metal: 'silver', sym: 'Ag', price: silverPrice, name: { en: 'Silver', ar: 'الفضة' }, code: 'XAG' },
-            ].map((m) => (
-              <Link key={m.metal} to={`/shop/${m.metal}`} className={`sv-metal-tile sv-metal-tile--${m.metal}`}>
+            ].map((m, i) => (
+              <Link key={m.metal} to={`/shop/${m.metal}`} className={`sv-metal-tile sv-metal-tile--${m.metal}`} data-reveal style={{ '--reveal-delay': `${i * 90}ms` }}>
                 <span className="sv-metal-tile__glow" />
                 <span className="sv-metal-tile__sym">{m.sym}</span>
                 <h3 style={{ margin: '6px 0 0' }}>{lang === 'ar-SA' ? m.name.ar : m.name.en}</h3>
@@ -107,17 +109,17 @@ export default function Home() {
       {/* Features */}
       <section className="sv-section" style={{ background: 'var(--gi-panel-2)', borderBlock: '1px solid var(--gi-border)' }}>
         <div className="sv-container sv-container--wide">
-          <div className="sv-center" style={{ marginBottom: 32 }}>
+          <div className="sv-center" style={{ marginBottom: 32 }} data-reveal>
             <span className="sv-eyebrow">{t('nav.how')}</span>
             <h2>{t('home.why.title')}</h2>
           </div>
           <div className="sv-grid sv-grid--3">
-            <Feature icon={Bolt} title={t('home.feature.verify.title')} body={t('home.feature.verify.body')} />
-            <Feature icon={Vault} title={t('home.feature.custody.title')} body={t('home.feature.custody.body')} />
-            <Feature icon={Shield} title={t('home.feature.identity.title')} body={t('home.feature.identity.body')} />
-            <Feature icon={Scale} title={t('home.feature.usd.title')} body={t('home.feature.usd.body')} />
-            <Feature icon={Truck} title={t('home.feature.minimum.title')} body={t('home.feature.minimum.body')} />
-            <Feature icon={Trend} title={t('home.feature.sell.title')} body={t('home.feature.sell.body')} />
+            <Feature icon={Bolt} title={t('home.feature.verify.title')} body={t('home.feature.verify.body')} delay={0} />
+            <Feature icon={Vault} title={t('home.feature.custody.title')} body={t('home.feature.custody.body')} delay={70} />
+            <Feature icon={Shield} title={t('home.feature.identity.title')} body={t('home.feature.identity.body')} delay={140} />
+            <Feature icon={Scale} title={t('home.feature.usd.title')} body={t('home.feature.usd.body')} delay={0} />
+            <Feature icon={Truck} title={t('home.feature.minimum.title')} body={t('home.feature.minimum.body')} delay={70} />
+            <Feature icon={Trend} title={t('home.feature.sell.title')} body={t('home.feature.sell.body')} delay={140} />
           </div>
         </div>
       </section>
@@ -125,7 +127,7 @@ export default function Home() {
       {/* Featured products */}
       <section className="sv-section">
         <div className="sv-container sv-container--wide">
-          <div className="route-title-row">
+          <div className="route-title-row" data-reveal>
             <div>
               <span className="sv-eyebrow">{t('nav.shop')}</span>
               <h2 style={{ margin: 0 }}>{t('home.featured.title')}</h2>
@@ -133,7 +135,7 @@ export default function Home() {
             </div>
             <Link to="/shop" className="sv-btn sv-btn--outline">{t('common.viewAll')} <ArrowRight size={17} data-flip="rtl" /></Link>
           </div>
-          <div className="sv-grid sv-grid--4">
+          <div className="sv-grid sv-grid--4" data-reveal style={{ '--reveal-delay': '120ms' }}>
             {featured.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </div>
@@ -142,13 +144,13 @@ export default function Home() {
       {/* How it works */}
       <section className="sv-section" style={{ background: 'var(--gi-panel-2)', borderBlock: '1px solid var(--gi-border)' }}>
         <div className="sv-container sv-container--wide">
-          <div className="sv-center" style={{ marginBottom: 32 }}>
+          <div className="sv-center" style={{ marginBottom: 32 }} data-reveal>
             <span className="sv-eyebrow">{t('nav.how')}</span>
             <h2>{t('home.steps.title')}</h2>
           </div>
           <div className="sv-grid sv-grid--4">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="sv-card">
+            {[1, 2, 3, 4].map((n, i) => (
+              <div key={n} className="sv-card" data-reveal style={{ '--reveal-delay': `${i * 80}ms` }}>
                 <span className="sv-badge">{String(n).padStart(2, '0')}</span>
                 <h3 style={{ marginTop: 12 }}>{t(`home.steps.${n}.t`)}</h3>
                 <p style={{ margin: 0, fontSize: '0.92rem' }}>{t(`home.steps.${n}.b`)}</p>
@@ -161,7 +163,7 @@ export default function Home() {
       {/* CTA */}
       <section className="sv-section">
         <div className="sv-container sv-container--wide">
-          <div className="sv-cta-band">
+          <div className="sv-cta-band" data-reveal>
             <h2>{t('home.cta.title')}</h2>
             <p>{t('home.cta.body')}</p>
             <div className="sv-row" style={{ justifyContent: 'center', marginTop: 22, flexWrap: 'wrap' }}>

@@ -5,6 +5,7 @@ import Footer from './Footer.jsx';
 import PriceTicker from './PriceTicker.jsx';
 import Toasts from './Toasts.jsx';
 import ScrollToTop from './ScrollToTop.jsx';
+import ScrollProgress from './ScrollProgress.jsx';
 import CookieConsent from './CookieConsent.jsx';
 import SupportChat from '../support/SupportChat.jsx';
 import { recordVisit } from '../../lib/api.js';
@@ -25,6 +26,7 @@ export default function Layout() {
   return (
     <div className="sv-app">
       <ScrollToTop />
+      <ScrollProgress />
       <Header />
       <PriceTicker />
       <main className="sv-main">
