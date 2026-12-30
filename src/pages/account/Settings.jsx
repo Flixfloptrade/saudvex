@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { updateProfile, changePassword, getCities, verifyPostal } from '../../lib/api.js';
+import { updateProfile, changePassword, getCities, getStates, verifyPostal } from '../../lib/api.js';
 import { Check, Shield, Info, ArrowRight, Lock, Doc } from '../../components/ui/Icon.jsx';
 import { useMyVerification } from '../../lib/kyc.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
@@ -60,6 +60,7 @@ export default function Settings() {
   const [addr, setAddr] = useState({
     line1: user?.savedAddress?.line1 || '',
     city: user?.savedAddress?.city || '',
+    state: user?.savedAddress?.state || '',
     postal: user?.savedAddress?.postal || '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
@@ -70,7 +71,11 @@ export default function Settings() {
   const [pwError, setPwError] = useState(null);
   const [cities, setCities] = useState([]);
   const [citiesLoading, setCitiesLoading] = useState(false);
-  const [postalCheck, setPostalCheck] = useState(null); // null | { state }
+  const [states, setStates] = useState([]);
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [postalAvailable, setPostalAvailable] = useState(null); // null until the country loads
+  const [stateCustom, setStateCustom] = useState(false); // "Other — type your region" mode
+  const [postalCheck, setPostalCheck] = useState(null); // null | { state, detected }
 
   useEffect(() => {
     if (!user) return;
@@ -85,6 +90,7 @@ export default function Settings() {
     setAddr({
       line1: user.savedAddress?.line1 || '',
       city: user.savedAddress?.city || '',
+      state: user.savedAddress?.state || '',
       postal: user.savedAddress?.postal || '',
     });
   }, [user]);
@@ -102,6 +108,28 @@ export default function Settings() {
       .then((list) => { if (!cancelled) setCities(list); })
       .catch(() => { if (!cancelled) setCities([]); })
       .finally(() => { if (!cancelled) setCitiesLoading(false); });
+    return () => { cancelled = true; };
+  }, [profile.country]);
+
+  // Load the region/state list for the selected country. The same response
+  // tells us whether postal verification is offered for it — when it is not,
+  // the region becomes the way we verify the address.
+  useEffect(() => {
+    if (!profile.country) {
+      setStates([]);
+      setPostalAvailable(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setStatesLoading(true);
+    getStates(profile.country)
+      .then((res) => {
+        if (cancelled) return;
+        setStates(res.states);
+        setPostalAvailable(res.postalAvailable);
+      })
+      .catch(() => { if (!cancelled) setStates([]); })
+      .finally(() => { if (!cancelled) setStatesLoading(false); });
     return () => { cancelled = true; };
   }, [profile.country]);
 
@@ -123,20 +151,51 @@ export default function Settings() {
           if (!res?.available) return setPostalCheck({ state: 'unavailable' });
           if (res.valid === false) return setPostalCheck({ state: 'invalid' });
           if (res.valid !== true) return setPostalCheck({ state: 'unverified' });
-          const matches = (res.places || []).some((p) => sameCity(p.name, city));
-          setPostalCheck({ state: matches ? 'valid' : 'mismatch' });
+          const places = res.places || [];
+          const match = places.find((p) => sameCity(p.name, city));
+          setPostalCheck({ state: match ? 'valid' : 'mismatch', detected: match?.state || '' });
         })
         .catch(() => { if (!cancelled) setPostalCheck({ state: 'unverified' }); });
     }, 600);
     return () => { cancelled = true; clearTimeout(wait); };
   }, [addr.postal, addr.city, profile.country]);
 
+  // Auto-fill the region from a verified postal code: when the postal lookup
+  // reports the region and we recognise it for this country, select it so the
+  // customer does not have to.
+  useEffect(() => {
+    const detected = postalCheck?.detected;
+    if (!detected) return;
+    const known = states.some((s) => sameCity(s.name, detected));
+    if (known && !sameCity(addr.state, detected)) {
+      setAddr((a) => ({ ...a, state: detected }));
+      setStateCustom(false);
+    }
+  }, [postalCheck, states, addr.state]);
+
   // The stored phone carries its own country code. When the customer picks a
   // country that dials differently, the two are out of sync — surface a note and
   // require them to match before the profile can be saved.
   const phoneMismatch = Boolean(profile.phone) && dialFromPhone(profile.phone) !== dialFor(profile.country);
 
+  // Region/state handling for the delivery address. `stateInList` is true when
+  // the chosen region is one we recognise for the country.
+  const stateInList = states.some((s) => s.name === addr.state);
+  const stateCustomMode = stateCustom || (Boolean(addr.state) && !stateInList && !statesLoading);
+  const addrAny = Boolean(addr.line1.trim() || addr.city.trim() || addr.state.trim() || addr.postal.trim());
+  // For countries the postal provider does not cover, the region is the way we
+  // verify the address: a recognised region clears it. If the country has no
+  // region data at all we do not block saving.
+  const needStateVerify = postalAvailable === false && states.length > 0;
+  const addressVerified = !needStateVerify || !addrAny || stateInList;
+
   const postalNote = (() => {
+    if (!addrAny) return null;
+    if (needStateVerify) {
+      return stateInList
+        ? { tone: 'ok', text: ar ? 'تم التحقق من العنوان عبر المنطقة.' : 'Address verified by region.' }
+        : { tone: 'warn', text: ar ? 'اختر منطقتك / ولايتك للتحقق من العنوان قبل الحفظ.' : 'Select your region to verify this address before saving.' };
+    }
     if (!postalCheck) return null;
     switch (postalCheck.state) {
       case 'checking':
@@ -162,6 +221,16 @@ export default function Settings() {
         body: ar
           ? 'يجب أن يتطابق رمز هاتف الدولة مع الدولة المختارة للحفظ.'
           : 'Your phone country code must match the selected country before saving.',
+        tone: 'danger',
+      });
+      return;
+    }
+    if (!addressVerified) {
+      push({
+        title: t('common.notAvailable'),
+        body: ar
+          ? 'اختر منطقتك / ولايتك للتحقق من عنوان التوصيل قبل الحفظ.'
+          : 'Select your region to verify the delivery address before saving.',
         tone: 'danger',
       });
       return;
@@ -370,15 +439,54 @@ export default function Settings() {
               />
             </div>
             <div className="sv-field">
-              <label className="sv-label" htmlFor="addr-postal">{ar ? 'الرمز البريدي' : 'Postal code'}</label>
-              <input
-                id="addr-postal"
-                className="sv-input"
-                value={addr.postal}
-                onChange={(e) => setAddr({ ...addr, postal: e.target.value })}
-                autoComplete="postal-code"
-              />
+              <label className="sv-label" htmlFor="addr-state">{ar ? 'المنطقة / الولاية' : 'Region / State'}</label>
+              {stateCustomMode ? (
+                <>
+                  <input
+                    id="addr-state"
+                    className="sv-input"
+                    value={addr.state}
+                    onChange={(e) => setAddr({ ...addr, state: e.target.value })}
+                    placeholder={ar ? 'اكتب منطقتك' : 'Type your region'}
+                    autoComplete="address-level1"
+                  />
+                  <button
+                    type="button"
+                    className="sv-combo__back"
+                    onClick={() => { setStateCustom(false); setAddr({ ...addr, state: '' }); }}
+                  >
+                    {ar ? 'اختر من القائمة' : 'Choose from list'}
+                  </button>
+                </>
+              ) : (
+                <select
+                  id="addr-state"
+                  className="sv-select"
+                  value={addr.state}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '__other__') { setStateCustom(true); setAddr({ ...addr, state: '' }); }
+                    else setAddr({ ...addr, state: v });
+                  }}
+                  autoComplete="address-level1"
+                >
+                  <option value="">{statesLoading ? (ar ? 'جارٍ التحميل…' : 'Loading…') : (ar ? 'اختر المنطقة' : 'Select region')}</option>
+                  {states.map((s) => <option key={s.code || s.name} value={s.name}>{s.name}</option>)}
+                  <option value="__other__">{ar ? 'أخرى — اكتب منطقتك' : 'Other — type your region'}</option>
+                </select>
+              )}
             </div>
+          </div>
+
+          <div className="sv-field">
+            <label className="sv-label" htmlFor="addr-postal">{ar ? 'الرمز البريدي' : 'Postal code'}</label>
+            <input
+              id="addr-postal"
+              className="sv-input"
+              value={addr.postal}
+              onChange={(e) => setAddr({ ...addr, postal: e.target.value })}
+              autoComplete="postal-code"
+            />
           </div>
 
           {postalNote && (
@@ -386,7 +494,7 @@ export default function Settings() {
           )}
 
           <div className="sv-row" style={{ justifyContent: 'flex-end' }}>
-            <button type="submit" className="sv-btn sv-btn--primary" disabled={savingProfile || phoneMismatch}>
+            <button type="submit" className="sv-btn sv-btn--primary" disabled={savingProfile || phoneMismatch || !addressVerified}>
               {savingProfile ? t('common.loading') : t('common.save')}
             </button>
           </div>

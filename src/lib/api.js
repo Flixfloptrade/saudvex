@@ -89,6 +89,14 @@ export async function verifyPostal(country, postal) {
   return request(`/geo/postal?country=${encodeURIComponent(country)}&postal=${encodeURIComponent(postal)}`);
 }
 
+// States/regions for a country, plus whether postal verification is available
+// for it. When postal verification is unavailable, the region is used as the
+// fallback address check; see the /api/geo/states route in lib/app.js.
+export async function getStates(country) {
+  const res = await request(`/geo/states?country=${encodeURIComponent(country)}`);
+  return { states: res?.states || [], postalAvailable: res?.postalAvailable !== false };
+}
+
 export async function postQuote(items, method, vaultPlan) {
   return request('/quote', { method: 'POST', body: { items, method, vaultPlan } });
 }
