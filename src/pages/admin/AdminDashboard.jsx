@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getAdminSummary } from '../../lib/api.js';
+import { getAdminSummary, getHealth } from '../../lib/api.js';
 import { usd, num, dateTime, relative } from '../../lib/format.js';
 import { Activity, Coin, Doc, Globe, Refresh } from '../../components/ui/Icon.jsx';
 
@@ -35,13 +35,18 @@ export default function AdminDashboard() {
   const { token } = useOutletContext();
   const { push } = useToast();
   const [data, setData] = useState(null);
+  const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await getAdminSummary(token);
+      const [res, healthRes] = await Promise.all([
+        getAdminSummary(token),
+        getHealth().catch(() => null),
+      ]);
       setData(res);
+      setHealth(healthRes);
     } catch (err) {
       push({ title: 'Could not load summary', body: err?.message || 'Request failed.', tone: 'danger' });
     } finally {
@@ -70,6 +75,19 @@ export default function AdminDashboard() {
           <Refresh size={16} /> Refresh
         </button>
       </div>
+
+      {health && health.writable === false && (
+        <div className="sv-card" style={{ borderColor: 'var(--negative)' }}>
+          <strong style={{ color: 'var(--negative)' }}>
+            Database not persistent — new accounts will not be saved
+          </strong>
+          <p className="sv-muted" style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>
+            The API is running on the throwaway file store, so signup and login are
+            refused until the database is reachable.
+            {health.persistence?.reason ? ` Reason: ${health.persistence.reason}` : ''}
+          </p>
+        </div>
+      )}
 
       {busy ? (
         <div className="admin-kpis">
